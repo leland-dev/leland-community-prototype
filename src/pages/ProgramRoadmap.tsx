@@ -810,7 +810,7 @@ function FeaturedHero({
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {status !== "completed" && (
           <div className="self-start">
-            <Tag text={badgeText} tagColor={TagColor.GREEN} size={TagSize.XS} />
+            <Tag text={badgeText} tagColor={TagColor.BLUE} size={TagSize.XS} />
           </div>
         )}
         <div className="flex flex-col gap-3">
@@ -1023,16 +1023,16 @@ export default function ProgramRoadmap() {
             program-wide progress indicator) instead of leading it, so the
             overview reads before the detail. Same card shape/padding as the
             featured-lesson hero below it (rounded-2xl, p-6 sm:p-8), just
-            larger and on a light blue-to-green brand gradient instead of a
-            plain white card. The other layouts show the title elsewhere
-            instead (the selected level card, or a label above the hero) —
-            the ref stays mounted either
-            way (absolute + zero footprint, rather than left out of the flex
+            larger and on the brand light-blue surface instead of a plain
+            white card. The other layouts show the title elsewhere instead
+            (the selected level card, or a label above the hero) — the ref
+            stays mounted either way (absolute + zero footprint, rather
+            than left out of the flex
             flow's own gap) so the floating "Level N" indicator's scroll
             trigger doesn't move or leave dead space behind it. */}
         <div ref={titleRef} className={layoutMode === "featured-timeline" ? undefined : "absolute"}>
           {layoutMode === "featured-timeline" && (
-            <div className="rounded-2xl bg-gradient-to-br from-leland-blue-light to-leland-success-light p-6 sm:p-8">
+            <div className="rounded-2xl bg-leland-blue-light p-6 sm:p-8">
               <h1 className="font-serif text-[36px] font-medium leading-[1.1] text-gray-dark sm:text-[46px]">Level {selectedLevel.number}</h1>
               <p className="mt-2 text-[16px] font-medium leading-tight text-gray-dark">{selectedLevel.title}</p>
             </div>
