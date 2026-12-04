@@ -169,6 +169,7 @@ import ContentViewer from "./pages/ContentViewer";
 import LelandKitTest from "./pages/LelandKitTest";
 import LessonBlocksGallery from "./pages/LessonBlocksGallery";
 import VideoMode from "./pages/VideoMode";
+import AssessmentPlan from "./pages/AssessmentPlan";
 import Waitlist from "./pages/waitlist/Waitlist";
 import WaitlistOnboarding from "./pages/waitlist/WaitlistOnboarding";
 import { FeedAdminProvider } from "./contexts/FeedAdminContext";
@@ -206,6 +207,8 @@ export default function App() {
       <Route path="/onboarding-minimal-v2" element={<MinimalOnboardingV2 />} />
       <Route path="/onboarding-v4" element={<MinimalOnboardingV4 />} />
       <Route path="/ai-onboarding" element={<AiOnboarding />} />
+      {/* Throwaway — port of the AI assessment results artifact. Standalone: it has its own co-branded top bar. */}
+      <Route path="/assessment-plan" element={<AssessmentPlan />} />
       <Route path="/video" element={<VideoMode />} />
       <Route path="/waitlist" element={<Waitlist />} />
       <Route path="/waitlist-onboarding" element={<WaitlistOnboarding />} />
