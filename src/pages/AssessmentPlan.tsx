@@ -1,17 +1,19 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useState,
-  type ReactNode,
-} from "react";
-import { motion } from "motion/react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/Button";
 import { LelandMark } from "./ai-onboarding/LelandWordmark";
 import cloudBg from "../assets/img/cloud-bg.png";
 import planCardBg from "../assets/img/card-bg.png";
+import shareIcon from "../assets/icons/share-arrow.svg?raw";
+import downloadIcon from "../assets/icons/download.svg?raw";
+import presentationIcon from "../assets/icons/presentation-board-text-chart-graph.svg?raw";
+import writeIcon from "../assets/icons/write.svg?raw";
+import cursorIcon from "../assets/icons/cursor-click-select.1.svg?raw";
+import searchIcon from "../assets/icons/search.svg?raw";
+import mailIcon from "../assets/icons/mail.svg?raw";
+import directionIcon from "../assets/icons/Arrow, Location, Direction.svg?raw";
+import metricsIcon from "../assets/icons/Business, Chart.7.svg?raw";
+import usersIcon from "../assets/icons/users.svg?raw";
 import verizonLogo from "../assets/org-logos/verizon.svg";
 import { sectionTitle } from "./ProgramHub";
 
@@ -34,6 +36,7 @@ const sub = "text-[16px] leading-[1.5] text-gray-light";
 const eyebrow = "text-[12px] font-semibold leading-[1.5] text-[#767676]";
 const small = "text-[13px] leading-[1.45] text-gray-light";
 const BLUE = "#80aced";
+const GREEN = "#00AF7F"; // "done" checkmarks
 // White buttons that sit on a photo or coloured banner: the shared Button's
 // white variant hovers to gray-hover, a 5% tint that lets the background show
 // through. These hover to a flat light gray instead.
@@ -45,12 +48,6 @@ function scrollToId(id: string) {
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-// The page is split into two tabs (Results / Your plan), and only the active
-// tab's sections are mounted. `goTo` jumps to a section by id, switching tabs
-// first when the section lives on the other one. The page provides the real
-// implementation; the default just scrolls.
-const GoToContext = createContext<(id: string) => void>(scrollToId);
-
 // In-page anchor that smooth-scrolls instead of touching the router's URL.
 function Anchor({
   to,
@@ -61,14 +58,13 @@ function Anchor({
   className?: string;
   children: ReactNode;
 }) {
-  const goTo = useContext(GoToContext);
   return (
     <a
       href={`#${to}`}
       className={className}
       onClick={(e) => {
         e.preventDefault();
-        goTo(to);
+        scrollToId(to);
       }}
     >
       {children}
@@ -294,57 +290,37 @@ function CloseIcon({
 
 // ── Co-brand top bar ────────────────────────────────────────────────────────
 // Floating pill used only on this page, in place of the app's top nav: Leland
-// mark × the member's organization, with the Results / Your plan toggle on the right.
-function TopBar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
+// mark × the member's organization, with Share and Download on the right.
+function TopBar() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto max-w-[1240px] px-4 pt-4 sm:px-6">
-      <div className="pointer-events-auto flex h-[54px] w-full items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 pl-5 pr-1 shadow-[0_2px_12px_rgba(16,24,40,0.06)] backdrop-blur-md">
+      <div className="pointer-events-auto flex h-[54px] w-full items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 pl-5 pr-1.5 shadow-[0_2px_12px_rgba(16,24,40,0.06)] backdrop-blur-md">
         <div className="flex items-center gap-3">
           <LelandMark className="h-[22px] w-[22px] text-gray-dark" />
           <span className="text-black/30">×</span>
           <img src={verizonLogo} alt="Verizon" className="h-[18px] w-auto" />
         </div>
-        {/* Results / Your plan toggle */}
-        <div
-          role="tablist"
-          aria-label="View"
-          className="flex items-center gap-1 rounded-full bg-[#222222]/5 p-1"
-        >
-          {TABS.map((t) => {
-            const selected = tab === t.id;
-            return (
-              <Button
-                key={t.id}
-                role="tab"
-                aria-selected={selected}
-                size="sm"
-                variant="ghost"
-                rounded="rounded-full"
-                className={`relative !text-[14px] font-semibold hover:!bg-transparent ${
-                  selected
-                    ? "!text-gray-dark"
-                    : "!text-gray-light hover:!text-gray-dark"
-                }`}
-                onClick={() => onTab(t.id)}
-              >
-                {/* The white pill is one shared element that slides (and
-                    resizes) between the two tabs. */}
-                {selected && (
-                  <motion.span
-                    layoutId="assessment-tab-pill"
-                    className="absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgba(16,24,40,0.12)]"
-                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                  />
-                )}
-                <span className="relative">{t.label}</span>
-              </Button>
-            );
-          })}
+        <div className="flex items-center gap-2">
+          <Button size="md" variant="outline" iconOnly aria-label="Share">
+            <InlineIcon svg={shareIcon} className="h-[17px] w-[17px]" />
+          </Button>
+          <Button
+            size="md"
+            variant="outline"
+            rounded="rounded-full"
+            className="font-semibold"
+          >
+            <InlineIcon svg={downloadIcon} className="h-4 w-4" />
+            Download
+          </Button>
         </div>
       </div>
     </div>
   );
 }
+
+// The "Your plan is ready" CTA card under the sidebar. Hidden for now.
+const SHOW_PLAN_CARD = false;
 
 // ── Card footer — the one CTA row every section card ends with ──────────────
 // Left: the card's own action(s), when it has any. Right: always the small
@@ -422,41 +398,42 @@ function CardFooter({ children }: { children?: ReactNode }) {
 }
 
 // ── Sidebar ─────────────────────────────────────────────────────────────────
-type Tab = "results" | "plan";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "results", label: "Results" },
-  { id: "plan", label: "Your plan" },
-];
-
 type NavEntry = { label: string } | { id: string; text: string };
 
-// Each tab has its own sidebar, listing only that tab's sections.
-const NAV: Record<Tab, NavEntry[]> = {
-  results: [
-    { label: "Your results" },
-    { id: "snapshot", text: "Scorecard" },
-    { id: "saw", text: "What we noticed" },
-    { id: "work", text: "Your work with AI" },
-    { label: "Breakdown" },
-    { id: "p1", text: "Workflow integration" },
-    { id: "p2", text: "Delegation depth" },
-    { id: "p3", text: "Output judgement" },
-    { id: "p4", text: "Opportunity awareness" },
-    { id: "p5", text: "Compounding impact" },
-    { id: "p6", text: "Responsible use" },
-  ],
-  plan: [
-    { label: "Your plan" },
-    { id: "focus", text: "Where to focus" },
-    { id: "experiments", text: "Five things to try" },
-    { id: "builds", text: "What to build" },
-    { id: "learn", text: "What to learn" },
-  ],
-};
+// Results and the plan live on one page; the sidebar shows them as two
+// separate cards, stacked.
+const NAV: { name: string; entries: NavEntry[] }[] = [
+  {
+    name: "Your results",
+    entries: [
+      { label: "Your results" },
+      { id: "snapshot", text: "Scorecard" },
+      { id: "saw", text: "What we noticed" },
+      { id: "work", text: "Your work with AI" },
+      { label: "Breakdown" },
+      { id: "p1", text: "Workflow integration" },
+      { id: "p2", text: "Delegation depth" },
+      { id: "p3", text: "Output judgement" },
+      { id: "p4", text: "Opportunity awareness" },
+      { id: "p5", text: "Compounding impact" },
+      { id: "p6", text: "Responsible use" },
+    ],
+  },
+  {
+    name: "Your roadmap",
+    entries: [
+      { label: "Your roadmap" },
+      { id: "focus", text: "Where to focus" },
+      { id: "experiments", text: "Five things to try" },
+      { id: "builds", text: "What to build" },
+      { id: "learn", text: "What to learn" },
+    ],
+  },
+];
 
-const navIds = (tab: Tab) => NAV[tab].flatMap((n) => ("id" in n ? [n.id] : []));
-// Section ids that live on the plan tab.
-const PLAN_IDS = new Set(navIds("plan"));
+const NAV_IDS = NAV.flatMap((g) =>
+  g.entries.flatMap((n) => ("id" in n ? [n.id] : [])),
+);
 
 // ── Principle dot icons ─────────────────────────────────────────────────────
 // One glyph per principle, in the Leland AI dot motif (see the chat-interface
@@ -684,13 +661,13 @@ const PRINCIPLES: Principle[] = [
     level: "Level 2–3 · Aware, not yet deliberate",
     weight: "8% of overall",
     why: [
-      "Work account, you know the policy exists, and you've never avoided AI out of uncertainty.",
-      "Customer interview details go in without being stripped first.",
-      "A couple of agents can change things with no one reviewing. A 4 makes the safe path the default.",
+      "You use a work account and know the policy.",
+      "Customer interview details go in unstripped.",
+      "A couple of agents can change things with no review. At a 4, safe is the default.",
     ],
     suggestions: [
-      "Anonymize transcripts before they go in. Make it a step in the intake skill.",
-      "Put a human approval on any agent that writes to Slack or Notion.",
+      "Anonymize transcripts before they go in. Build it into the intake skill.",
+      "Require approval on any agent that writes to Slack or Notion.",
     ],
     planTo: "experiments",
   },
@@ -724,7 +701,7 @@ function LevelDial() {
 }
 
 // One principle at a glance: icon, name, question, score and bar. Used in the
-// scorecard grid and again under "Where to focus first" on the plan tab.
+// scorecard grid and again under "Where to focus first" in the plan.
 function ScoreTile({ p }: { p: Principle }) {
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-gray-hover p-5">
@@ -828,20 +805,22 @@ function Scorecard({ onOpenScoring }: { onOpenScoring: () => void }) {
 }
 
 // ── What we noticed ─────────────────────────────────────────────────────────
+// Headline stats: one row of three plain columns split by hairlines — a big
+// number, what it counts, and one line of context. No tiles, no charts.
 const NOTICED = [
   {
     stat: "7",
-    title: "systems you've built",
+    title: "Systems you've built",
     body: "Agents, skills and scheduled tasks. Five still run.",
   },
   {
     stat: "7 of 8",
-    title: "core areas touched by AI",
+    title: "Core areas touched by AI",
     body: "Only hiring and people work happen without it.",
   },
   {
     stat: "+9",
-    title: "new kinds of tasks in 90 days",
+    title: "New kinds of tasks in 90 days",
     body: "From meeting prep to building this assessment's scoring tool.",
   },
 ];
@@ -1005,16 +984,23 @@ function Noticed() {
           read.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {NOTICED.map((n) => (
-          <div key={n.title} className={`${tile} flex flex-col gap-1.5`}>
-            <span className="font-serif text-[36px] font-medium leading-[1.1] text-gray-dark">
+      <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-3 sm:gap-x-8">
+        {NOTICED.map((n, i) => (
+          <div
+            key={n.title}
+            className={`flex flex-col ${
+              i > 0
+                ? "border-t border-gray-stroke pt-6 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0"
+                : ""
+            }`}
+          >
+            <span className="font-serif text-[44px] font-medium leading-none text-gray-dark">
               {n.stat}
             </span>
-            <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+            <span className="mt-3 text-[15px] font-semibold leading-[1.35] text-gray-dark">
               {n.title}
             </span>
-            <span className={small}>{n.body}</span>
+            <span className={`mt-1 ${small}`}>{n.body}</span>
           </div>
         ))}
       </div>
@@ -1205,30 +1191,81 @@ function WorkMap() {
 
 // ── Principle cards — same shell, a different visual each ───────────────────
 const tileTitle = "text-[15px] font-semibold leading-[1.35] text-gray-dark";
+// The bespoke section on each principle card: a flat gray-hover panel.
+const panel = "rounded-2xl bg-gray-hover p-5";
 
-function DepthVisual() {
-  const parts: [number, string][] = [
-    [1, "#2c42a1"],
-    [2, "#80aced"],
-    [3, "#d2e0f8"],
-    [1, "#e2ecfb"],
-    [1, "#e5e5e5"],
-  ];
+// Project icon, inlined from its SVG source so the stroke can be non-scaling:
+// the icons are drawn on a 24px grid with a 1.5 stroke, and this keeps that
+// stroke at exactly 1.5px on screen at any size, in the current text colour.
+function InlineIcon({
+  svg,
+  className = "h-[22px] w-[22px]",
+}: {
+  svg: string;
+  className?: string;
+}) {
   return (
-    <div className={`${tile} flex flex-col gap-2.5`}>
-      <span className={tileTitle}>Depth across your 8 core areas</span>
-      <div className="flex h-3.5 gap-0.5 overflow-hidden rounded-full">
-        {parts.map(([flex, color], i) => (
-          <div key={i} style={{ flex, backgroundColor: color }} />
+    <span
+      aria-hidden
+      className={`inline-flex shrink-0 [&_[stroke]]:[stroke-width:1.5px] [&_[stroke]]:stroke-current [&_*]:[vector-effect:non-scaling-stroke] [&_svg]:h-full [&_svg]:w-full ${className}`}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
+
+// How much of each core area AI shows up in: 1–5 filled dots.
+const DEPTH_LEVELS = ["None", "A little", "Some", "Most", "All of it"];
+// Dot colour by level: red for A little, yellow for Some, green for Most /
+// All of it. None fills no dots at all (so its entry here is unused).
+const DEPTH_DOT = ["#d6392c", "#d6392c", "#e0a100", GREEN, GREEN];
+const CORE_AREAS: { text: string; icon: string; depth: number }[] = [
+  { text: "Roadmap and prioritization", icon: directionIcon, depth: 2 },
+  { text: "Stakeholder management", icon: usersIcon, depth: 1 },
+  { text: "Prototyping", icon: cursorIcon, depth: 4 },
+  { text: "User research", icon: searchIcon, depth: 2 },
+  { text: "Writing and editing documents", icon: writeIcon, depth: 3 },
+  { text: "Email and messages", icon: mailIcon, depth: 1 },
+  { text: "Data and analysis", icon: metricsIcon, depth: 0 },
+  { text: "Creating presentations", icon: presentationIcon, depth: 4 },
+];
+
+// Same list styling as Responsible use: one gray-hover panel of full-width
+// rows split by hairlines, name on the left and status on the right.
+function DepthVisual() {
+  return (
+    <div className="flex flex-col divide-y divide-[#222222]/10 overflow-hidden rounded-2xl bg-gray-hover">
+      {/* Deepest first; ties keep their original order. */}
+      {[...CORE_AREAS]
+        .sort((x, y) => y.depth - x.depth)
+        .map((a) => (
+          <div key={a.text} className="flex items-center gap-3 px-5 py-3">
+            <span className="flex min-w-0 flex-1 items-center gap-2.5 text-[14px] font-medium leading-[1.45] text-gray-dark">
+              <InlineIcon svg={a.icon} className="h-5 w-5" />
+              <span className="truncate">{a.text}</span>
+            </span>
+            <div
+              className="flex shrink-0 gap-1"
+              role="img"
+              aria-label={`${a.depth ? a.depth + 1 : 0} of 5`}
+            >
+              {[0, 1, 2, 3, 4].map((n) => (
+                <span
+                  key={n}
+                  className="h-2 w-2 rounded-full"
+                  style={{
+                    backgroundColor:
+                      a.depth > 0 && n <= a.depth
+                        ? DEPTH_DOT[a.depth]
+                        : "rgba(34,34,34,0.1)",
+                  }}
+                />
+              ))}
+            </div>
+            <span className="w-[64px] shrink-0 text-right text-[14px] leading-[1.45] text-gray-light">
+              {DEPTH_LEVELS[a.depth]}
+            </span>
+          </div>
         ))}
-      </div>
-      <div className="flex flex-wrap gap-4 text-[12px] leading-[1.5] text-gray-light">
-        <span>1 redesigned</span>
-        <span>2 central</span>
-        <span>3 regular</span>
-        <span>1 light</span>
-        <span>1 none</span>
-      </div>
     </div>
   );
 }
@@ -1253,7 +1290,7 @@ function DelegationVisual() {
   return (
     <div className="flex flex-wrap items-stretch gap-4">
       <div
-        className={`${tile} flex min-w-0 flex-[999_1_400px] flex-col gap-2.5`}
+        className={`${panel} flex min-w-0 flex-[999_1_400px] flex-col gap-2.5`}
       >
         <span className={tileTitle}>Where your AI time goes, by rung</span>
         {RUNGS.map(([label, pct]) => (
@@ -1278,7 +1315,7 @@ function DelegationVisual() {
         </span>
       </div>
       <div
-        className={`${tile} flex max-w-[340px] flex-[1_1_260px] flex-col gap-2`}
+        className={`${panel} flex max-w-[340px] flex-[1_1_260px] flex-col gap-2`}
       >
         <span className={tileTitle}>Systems you've built</span>
         {SYSTEMS.map(([name, status, tone]) => (
@@ -1314,32 +1351,60 @@ const REVIEW: [string, boolean][] = [
   ["Picks model or effort on purpose", false],
 ];
 
+// "Done" mark: check.svg's glyph (inlined, so it can be white with a
+// non-scaling 1.5px stroke) on a green disc.
+function CheckBadge({ size = 18 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      className="shrink-0"
+    >
+      <circle cx="12" cy="12" r="12" fill={GREEN} />
+      <path
+        d="M21 6L8.625 18L3 12.5455"
+        transform="translate(12 12) scale(0.55) translate(-12 -12)"
+        stroke="#ffffff"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
 function CheckRow({ text, done }: { text: string; done: boolean }) {
   return (
     <div
-      className={`flex items-center gap-2.5 text-[14px] leading-[1.45] ${done ? "text-gray-dark" : "text-gray-light"}`}
+      className={`flex items-center gap-2.5 text-[14px] leading-[1.45] ${done ? "font-medium text-gray-dark" : "text-gray-extra-light"}`}
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 18 18"
-        aria-hidden
-        className="shrink-0"
-      >
-        {done ? (
-          <>
-            <circle cx="9" cy="9" r="8" fill={BLUE} />
-            <path
-              d="M5 9.5l2.5 2.5L13 6.5"
-              stroke="#ffffff"
-              strokeWidth="2"
-              fill="none"
-            />
-          </>
-        ) : (
-          <circle cx="9" cy="9" r="7.5" fill="none" stroke="#949494" />
-        )}
-      </svg>
+      {done ? (
+        <CheckBadge />
+      ) : (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 18 18"
+          aria-hidden
+          className="shrink-0"
+        >
+          <circle
+            cx="9"
+            cy="9"
+            r="7.5"
+            fill="none"
+            stroke="#949494"
+            strokeWidth="1.25"
+            // 10 even dashes around the ring (1 unit is about 1px).
+            pathLength={48}
+            strokeDasharray="2.3 2.5"
+          />
+        </svg>
+      )}
       <span>{text}</span>
     </div>
   );
@@ -1348,13 +1413,13 @@ function CheckRow({ text, done }: { text: string; done: boolean }) {
 function JudgementVisual() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div className={`${tile} flex flex-col gap-2`}>
+      <div className={`${panel} flex flex-col gap-2`}>
         <span className={tileTitle}>How you brief</span>
         {BRIEF.map(([text, done]) => (
           <CheckRow key={text} text={text} done={done} />
         ))}
       </div>
-      <div className={`${tile} flex flex-col gap-2`}>
+      <div className={`${panel} flex flex-col gap-2`}>
         <span className={tileTitle}>How you review</span>
         {REVIEW.map(([text, done]) => (
           <CheckRow key={text} text={text} done={done} />
@@ -1364,49 +1429,58 @@ function JudgementVisual() {
   );
 }
 
-// Weekly bars: [height %, color]. 4% gray stubs are weeks with nothing new.
-const NEW_WORK: [number, string][] = [
-  [20, "#d2e0f8"],
-  [40, BLUE],
-  [4, "#e5e5e5"],
-  [20, BLUE],
-  [60, BLUE],
-  [20, BLUE],
-  [4, "#e5e5e5"],
-  [40, BLUE],
-  [20, BLUE],
-  [80, BLUE],
-  [20, BLUE],
-  [4, "#e5e5e5"],
-  [40, BLUE],
-];
+// One bar per day for the last 90 days: how many new kinds of work went to AI
+// that day. Zero days are a short gray stub. Sample data from a fixed formula
+// (quiet weekends, busier towards the end), so it doesn't reshuffle between
+// renders.
+const NEW_WORK: number[] = Array.from({ length: 90 }, (_, i) => {
+  const weekday = i % 7; // 5 and 6 are the weekend
+  const noise = ((i * 7919 + 104729) % 97) / 97; // 0–1, fixed per day
+  if (weekday >= 5) return noise > 0.88 ? 1 : 0;
+  const ramp = 0.35 + (i / 89) * 0.45; // more likely later in the window
+  if (noise > ramp) return 0;
+  return 1 + Math.floor((noise / ramp) * (2 + (i / 89) * 2.99));
+});
+// Shown as 45 bars: each one is two days added together.
+const NEW_WORK_BARS = Array.from(
+  { length: 45 },
+  (_, i) => NEW_WORK[i * 2] + NEW_WORK[i * 2 + 1],
+);
+const NEW_WORK_MAX = Math.max(...NEW_WORK_BARS);
 
 function OpportunityVisual() {
   return (
-    <div className={`${tile} flex flex-col gap-2.5`}>
-      <span className={tileTitle}>
-        New kinds of work you brought to AI, last 90 days
-      </span>
-      <div className="flex h-14 items-end gap-1.5">
-        {NEW_WORK.map(([h, color], i) => (
+    <div className={`${panel} flex flex-col overflow-hidden !pb-0`}>
+      <div className="flex flex-col gap-1">
+        <span className={tileTitle}>
+          New kinds of work you brought to AI, last 90 days
+        </span>
+        <span className={small}>
+          Examples: hackathon scoring tool, podcast prep, meeting debriefs, a
+          lead-magnet landing page. Two retries on work that didn't land the
+          first time.
+        </span>
+      </div>
+      {/* Bars stand on the footer's top rule; a day with nothing new is a gap. */}
+      <div className="mt-5 flex h-36 items-end gap-1">
+        {NEW_WORK_BARS.map((n, i) => (
           <div
             key={i}
-            className={`flex-1 ${h > 4 ? "rounded-t" : ""}`}
-            style={{ height: `${h}%`, backgroundColor: color }}
+            className="min-w-0 flex-1 rounded-t-[3px]"
+            style={{
+              height: `${(n / NEW_WORK_MAX) * 100}%`,
+              backgroundColor: BLUE,
+            }}
           />
         ))}
       </div>
-      <div className="flex justify-between text-[12px] leading-[1.5] text-[#767676]">
+      {/* Months as a footer: the baseline runs the panel's full width. */}
+      <div className="-mx-5 flex justify-between border-t border-[#222222]/15 px-5 py-1.5 text-[12px] leading-[1.5] text-[#767676]">
         <span>Sep</span>
         <span>Oct</span>
         <span>Nov</span>
         <span>Dec</span>
       </div>
-      <span className={small}>
-        Examples: hackathon scoring tool, podcast prep, meeting debriefs, a
-        lead-magnet landing page. Two retries on work that didn't land the first
-        time.
-      </span>
     </div>
   );
 }
@@ -1429,47 +1503,127 @@ const WINS = [
   },
 ];
 
+// Top wins as a podium: 2nd · 1st · 3rd, each win's text standing on a block
+// whose height is its place. First place gets the page's yellow. On mobile the
+// blocks drop away and it reads as a plain 1-2-3 list.
+const PODIUM = [
+  { place: 2, order: "sm:order-1", height: "sm:h-[84px]", block: "bg-white" },
+  {
+    place: 1,
+    order: "sm:order-2",
+    height: "sm:h-[120px]",
+    block: "bg-[#ffd96f]",
+  },
+  { place: 3, order: "sm:order-3", height: "sm:h-[56px]", block: "bg-white" },
+];
+
 function ImpactVisual() {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {WINS.map((w) => (
-        <div key={w.label} className={`${tile} flex flex-col gap-1.5`}>
-          <span className={eyebrow}>{w.label}</span>
-          <span className="text-[16px] font-semibold leading-[1.5] text-gray-dark">
-            {w.title}
-          </span>
-          <span className={small}>{w.body}</span>
-        </div>
-      ))}
+    <div className={`${panel} flex flex-col gap-5 overflow-hidden sm:!pb-0`}>
+      <span className={tileTitle}>Your top wins</span>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-3">
+        {[1, 2, 3].map((place) => {
+          const p = PODIUM.find((x) => x.place === place)!;
+          const w = WINS[place - 1];
+          return (
+            <div
+              key={place}
+              className={`flex min-w-0 flex-1 gap-3 sm:flex-col sm:gap-4 ${p.order}`}
+            >
+              {/* Mobile-only place number, beside the text. */}
+              <span className="w-5 shrink-0 font-serif text-[24px] font-medium leading-none text-gray-dark sm:hidden">
+                {place}
+              </span>
+              <div className="flex flex-col gap-1 sm:items-center sm:px-2 sm:text-center">
+                <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+                  {w.title}
+                </span>
+                <span className={small}>{w.body}</span>
+              </div>
+              <div
+                className={`hidden items-center justify-center rounded-t-xl sm:flex ${p.height} ${p.block}`}
+              >
+                <span className="font-serif text-[32px] font-medium leading-none text-gray-dark">
+                  {place}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-const RESPONSIBLE: [string, string, Tone][] = [
-  ["Sensitive information shared", "Customer details, sometimes raw", "red"],
-  ["Accounts", "Work account", "green"],
-  [
-    "What your agents can reach",
-    "Broad access, some write without review",
-    "yellow",
-  ],
-  ["Policy awareness", "Knows the rules, hasn't checked edge cases", "yellow"],
+// Responsible use: the same fixed safety buckets for everyone, each with a
+// one-line finding and one of four states. "Unclear" is its own state — we
+// couldn't tell — rather than being folded into good or bad.
+type SafetyState = "good" | "watch" | "risk" | "unclear";
+const SAFETY_STATES: Record<SafetyState, { label: string; tag: string }> = {
+  good: { label: "Good", tag: "bg-[#e3f6ef] text-[#1f5340]" },
+  watch: {
+    label: "Needs improvement",
+    tag: "bg-[#fff5dc] text-[#94370c]",
+  },
+  risk: {
+    label: "At risk",
+    tag: "bg-[#fee6e3] text-[#9b2219]",
+  },
+  unclear: {
+    label: "Unclear",
+    tag: "border border-dashed border-[#222222]/30 text-gray-light",
+  },
+};
+
+const RESPONSIBLE: { bucket: string; finding: string; state: SafetyState }[] = [
+  {
+    bucket: "Sensitive data",
+    finding: "Customer details sometimes go in raw.",
+    state: "risk",
+  },
+  { bucket: "Accounts", finding: "Work account only.", state: "good" },
+  {
+    bucket: "Agent access",
+    finding: "Broad. Some agents write without review.",
+    state: "watch",
+  },
+  {
+    bucket: "Company policy",
+    finding: "Couldn't tell from your answers.",
+    state: "unclear",
+  },
+  {
+    bucket: "Tool approval",
+    finding: "Approved tools only.",
+    state: "good",
+  },
 ];
 
 function ResponsibleVisual() {
   return (
-    <div className="flex flex-col divide-y divide-gray-stroke overflow-hidden rounded-2xl border border-gray-stroke bg-white">
-      {RESPONSIBLE.map(([label, value, tone]) => (
-        <div
-          key={label}
-          className="flex items-center justify-between gap-4 px-5 py-3"
-        >
-          <span className="text-[14px] leading-[1.45] text-gray-dark">
-            {label}
-          </span>
-          <Tag tone={tone}>{value}</Tag>
-        </div>
-      ))}
+    <div className="flex flex-col divide-y divide-[#222222]/10 overflow-hidden rounded-2xl bg-gray-hover">
+      {RESPONSIBLE.map((r) => {
+        const st = SAFETY_STATES[r.state];
+        return (
+          <div key={r.bucket} className="flex items-center gap-3 px-5 py-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-x-3 sm:flex-row sm:items-baseline">
+              <span className="shrink-0 text-[14px] font-semibold leading-[1.45] text-gray-dark sm:w-[150px]">
+                {r.bucket}
+              </span>
+              <span
+                className={`text-[14px] leading-[1.45] ${r.state === "unclear" ? "text-gray-extra-light" : "text-gray-light"}`}
+              >
+                {r.finding}
+              </span>
+            </div>
+            <span
+              className={`shrink-0 rounded-md px-2 py-0.5 text-[12px] font-semibold leading-[1.5] ${st.tag}`}
+            >
+              {st.label}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -1483,10 +1637,20 @@ const VISUALS: Record<string, ReactNode> = {
   p6: <ResponsibleVisual />,
 };
 
-function BulletTile({ label, items }: { label: string; items: string[] }) {
+// "Why this score" / "Suggestions to improve": a plain column on the card,
+// titled like the bespoke panels above it.
+function BulletList({
+  label,
+  items,
+  className = "",
+}: {
+  label: string;
+  items: string[];
+  className?: string;
+}) {
   return (
-    <div className={`${tile} flex flex-col gap-2`}>
-      <span className={eyebrow}>{label}</span>
+    <div className={`flex flex-col gap-2.5 ${className}`}>
+      <span className={tileTitle}>{label}</span>
       <ul className="flex list-disc flex-col gap-1.5 pl-[18px]">
         {items.map((it) => (
           <li key={it} className="text-[14px] leading-[1.45] text-gray-dark">
@@ -1499,7 +1663,6 @@ function BulletTile({ label, items }: { label: string; items: string[] }) {
 }
 
 function PrincipleCard({ p }: { p: Principle }) {
-  const goTo = useContext(GoToContext);
   return (
     <section id={p.id} className={card}>
       <div className="flex flex-wrap items-start justify-between gap-8">
@@ -1531,13 +1694,18 @@ function PrincipleCard({ p }: { p: Principle }) {
 
       {VISUALS[p.id]}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <BulletTile label="Why this score" items={p.why} />
-        <BulletTile label="Suggestions to improve" items={p.suggestions} />
+      {/* Two plain columns split by a hairline (stacked on mobile). */}
+      <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
+        <BulletList label="Why this score" items={p.why} />
+        <BulletList
+          label="Suggestions to improve"
+          items={p.suggestions}
+          className="border-t border-gray-stroke pt-6 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0"
+        />
       </div>
 
       <CardFooter>
-        <CardCta variant="outline" onClick={() => goTo(p.planTo)}>
+        <CardCta variant="outline" onClick={() => scrollToId(p.planTo)}>
           See my plan
         </CardCta>
       </CardFooter>
@@ -1996,40 +2164,14 @@ function FeedbackBar({
 // ── Page ────────────────────────────────────────────────────────────────────
 export default function AssessmentPlan() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>("results");
   const [showScoring, setShowScoring] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>("waiting");
-  const [active, setActive] = useState(navIds("results")[0]);
-  // A section to scroll to once its tab has mounted (set by goTo).
-  const [pendingScroll, setPendingScroll] = useState<string | null>(null);
+  const [active, setActive] = useState(NAV_IDS[0]);
 
-  // Switch tabs from the toggle or a "View your plan" CTA: start at the top.
-  const switchTab = (next: Tab) => {
-    if (next === tab) return;
-    setTab(next);
-    window.scrollTo({ top: 0 });
-  };
-
-  // Jump to a section by id, switching to its tab first if needed.
-  const goTo = (id: string) => {
-    const target: Tab = PLAN_IDS.has(id) ? "plan" : "results";
-    if (target === tab) scrollToId(id);
-    else {
-      setTab(target);
-      setPendingScroll(id);
-    }
-  };
-
-  useEffect(() => {
-    if (!pendingScroll) return;
-    scrollToId(pendingScroll);
-    setPendingScroll(null);
-  }, [pendingScroll, tab]);
-
-  // Scroll-spy for the active tab's sidebar, plus the artifact's rule for the
+  // Scroll-spy for the sidebar, plus the artifact's rule for the
   // feedback bar: it appears once the scorecard has scrolled out of view.
   useEffect(() => {
-    const ids = navIds(tab);
+    const ids = NAV_IDS;
     const onScroll = () => {
       let current = ids[0];
       for (const id of ids) {
@@ -2045,7 +2187,7 @@ export default function AssessmentPlan() {
     document.addEventListener("scroll", onScroll, true);
     onScroll();
     return () => document.removeEventListener("scroll", onScroll, true);
-  }, [tab]);
+  }, []);
 
   const rowClass = (isActive: boolean) =>
     `flex w-full items-center rounded-lg px-3 py-[10px] text-left text-[15px] leading-[1.35] transition-colors ${
@@ -2058,24 +2200,16 @@ export default function AssessmentPlan() {
     "text-[14px] leading-[1.45] text-gray-dark underline hover:text-gray-light";
 
   return (
-    <GoToContext.Provider value={goTo}>
+    <>
       <div className="min-h-screen bg-[#F9F8F3] pt-[70px]">
-        <TopBar tab={tab} onTab={switchTab} />
+        <TopBar />
 
         {/* Header spans the full width; sidebar and content sit side by side below it. */}
         <div className="mx-auto flex max-w-[1240px] flex-col gap-8 px-4 pb-[100px] pt-10 sm:px-6">
           {/* Top bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
-                <circle cx="10" cy="10" r="10" fill={BLUE} />
-                <path
-                  d="M6 10.5l2.5 2.5L14 7.5"
-                  stroke="#ffffff"
-                  strokeWidth="2"
-                  fill="none"
-                />
-              </svg>
+              <CheckBadge size={20} />
               <span className="text-[14px] leading-[1.45] text-gray-light">
                 chandler@joinleland.com
               </span>
@@ -2104,14 +2238,16 @@ export default function AssessmentPlan() {
           </div>
 
           <div className="flex items-start gap-6">
-            {/* Sidebar — same floating card of nav rows as the program hub, sticky beside the content. */}
-            <div className="sticky top-[94px] hidden max-h-[calc(100vh-110px)] w-[240px] shrink-0 flex-col gap-3 md:flex">
-              <aside className="flex min-h-0 flex-col rounded-[12px] border border-[#222222]/[0.12] bg-white p-2 shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.10),0px_2px_4px_-2px_rgba(16,24,40,0.06)]">
+            {/* Sidebar — sticky beside the content: one card of nav rows for the
+                results, a second for the plan. */}
+            <div className="sticky top-[94px] -m-2 hidden max-h-[calc(100vh-94px)] w-[256px] shrink-0 flex-col gap-3 overflow-y-auto p-2 md:flex">
+              {NAV.map((group) => (
                 <nav
-                  aria-label={tab === "results" ? "Your results" : "Your plan"}
-                  className="flex min-h-0 flex-col gap-1 overflow-y-auto"
+                  key={group.name}
+                  aria-label={group.name}
+                  className="flex shrink-0 flex-col gap-1 rounded-[12px] border border-[#222222]/[0.12] bg-white p-2 shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.10),0px_2px_4px_-2px_rgba(16,24,40,0.06)]"
                 >
-                  {NAV[tab].map((n, i) =>
+                  {group.entries.map((n, i) =>
                     "label" in n ? (
                       <span
                         key={n.label}
@@ -2130,9 +2266,8 @@ export default function AssessmentPlan() {
                     ),
                   )}
                 </nav>
-              </aside>
-              {/* CTA card under the sidebar, on the results tab only. */}
-              {tab === "results" && (
+              ))}
+              {SHOW_PLAN_CARD && (
                 <div
                   className="flex shrink-0 flex-col gap-3 overflow-hidden rounded-[12px] bg-[#3a78c2] bg-cover bg-top p-4 pt-[116px]"
                   style={{ backgroundImage: `url("${planCardBg}")` }}
@@ -2150,7 +2285,7 @@ export default function AssessmentPlan() {
                     variant="white"
                     rounded="rounded-full"
                     className={`w-full font-semibold ${SOLID_WHITE_HOVER}`}
-                    onClick={() => switchTab("plan")}
+                    onClick={() => scrollToId("focus")}
                   >
                     View your plan
                   </Button>
@@ -2159,65 +2294,51 @@ export default function AssessmentPlan() {
             </div>
 
             <div className="flex min-w-0 flex-1 flex-col gap-8">
-              {tab === "results" ? (
-                <>
-                  <Scorecard onOpenScoring={() => setShowScoring(true)} />
-                  <Noticed />
-                  <WorkMap />
-                  {PRINCIPLES.map((p) => (
-                    <PrincipleCard key={p.id} p={p} />
-                  ))}
+              <Scorecard onOpenScoring={() => setShowScoring(true)} />
+              <Noticed />
+              <WorkMap />
+              {PRINCIPLES.map((p) => (
+                <PrincipleCard key={p.id} p={p} />
+              ))}
 
-                  {/* Closing CTA — on to the plan */}
-                  <div
-                    className="flex flex-col items-center gap-4 rounded-2xl bg-[#3f7cc4] bg-cover bg-bottom px-8 py-20 text-center"
-                    style={{ backgroundImage: `url("${cloudBg}")` }}
-                  >
-                    <h2 className="max-w-[520px] font-serif text-[36px] font-medium leading-[1.1] text-white sm:text-[44px]">
-                      Check out your plan
-                    </h2>
-                    <p className="max-w-[520px] text-[16px] font-medium leading-[1.5] text-[#ffffff]">
-                      Two kinds of growth, side by side: what moves your score,
-                      and what gets you more out of AI in your actual job.
-                    </p>
-                    <Button
-                      size="lg"
-                      variant="white"
-                      rounded="rounded-full"
-                      className={`mt-1 !px-8 !py-4 !text-[15px] font-semibold ${SOLID_WHITE_HOVER}`}
-                      onClick={() => switchTab("plan")}
-                    >
-                      View your plan
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Focus />
-                  <Experiments />
-                  <Builds />
-                  <Learn />
+              {/* Banner that opens the roadmap half of the page. */}
+              <div
+                className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl bg-[#3f7cc4] bg-cover bg-bottom px-8 py-20 text-center"
+                style={{ backgroundImage: `url("${cloudBg}")` }}
+              >
+                <h2 className="font-serif text-[44px] font-medium leading-[1.05] text-white sm:text-[56px]">
+                  Your Roadmap
+                </h2>
+                <p className="max-w-[460px] text-[16px] font-medium leading-[1.5] text-[#ffffff]">
+                  What to focus on, try, build and learn next, based on your
+                  results.
+                </p>
+              </div>
+              <Focus />
+              <Experiments />
+              <Builds />
+              <Learn />
 
-                  {/* CTA banner */}
-                  <div className="flex flex-col items-center gap-4 rounded-2xl bg-[#5e6e79] px-8 py-16 text-center">
-                    <h2 className="max-w-[460px] font-serif text-[36px] font-medium leading-[1.1] text-white sm:text-[44px]">
-                      Ready to take your next step?
-                    </h2>
-                    <Button
-                      size="lg"
-                      variant="white"
-                      rounded="rounded-full"
-                      className={`font-semibold ${SOLID_WHITE_HOVER}`}
-                    >
-                      See my learning path →
-                    </Button>
-                    <span className="text-[13px] leading-[1.45] text-white">
-                      Retake opens Jan 3. We'll check in then to see what
-                      changed.
-                    </span>
-                  </div>
-                </>
-              )}
+              {/* CTA banner */}
+              <div
+                className="flex flex-col items-center gap-4 rounded-2xl bg-[#3f7cc4] bg-cover bg-bottom px-8 py-20 text-center"
+                style={{ backgroundImage: `url("${cloudBg}")` }}
+              >
+                <h2 className="max-w-[460px] font-serif text-[36px] font-medium leading-[1.1] text-white sm:text-[44px]">
+                  Ready to take your next step?
+                </h2>
+                <Button
+                  size="lg"
+                  variant="white"
+                  rounded="rounded-full"
+                  className={`font-semibold ${SOLID_WHITE_HOVER}`}
+                >
+                  See my learning path →
+                </Button>
+                <span className="text-[13px] leading-[1.45] text-white">
+                  Retake opens Jan 3. We'll check in then to see what changed.
+                </span>
+              </div>
 
               {/* Footer */}
               <div className="flex flex-wrap items-start justify-between gap-6">
@@ -2246,6 +2367,6 @@ export default function AssessmentPlan() {
         {showScoring && <ScoringModal onClose={() => setShowScoring(false)} />}
         <FeedbackBar state={feedback} onSet={setFeedback} />
       </div>
-    </GoToContext.Provider>
+    </>
   );
 }
