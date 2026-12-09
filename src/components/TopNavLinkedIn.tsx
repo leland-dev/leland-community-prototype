@@ -157,7 +157,7 @@ export default function TopNavLinkedIn() {
   const { expert, setExpert } = useExpertMode();
   // The alt AI Builder experience always hides the nav selections (logo + profile
   // only), regardless of the global prototype toggle.
-  const hideNavSelections = hideNavSelectionsPref || pathname.startsWith("/program/ai-builder-alt");
+  const hideNavSelections = hideNavSelectionsPref || pathname.startsWith("/program/ai-builder-alt") || pathname.startsWith("/ai-admin");
   // Inside the isolated /alt-nav experience, the nav destinations stay within
   // it (e.g. /alt-nav/messages); elsewhere they point at the normal routes.
   const inLinkedInNav = pathname.startsWith("/alt-nav") || pathname.startsWith("/my-leland");

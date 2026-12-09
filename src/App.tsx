@@ -169,7 +169,10 @@ import ContentViewer from "./pages/ContentViewer";
 import LelandKitTest from "./pages/LelandKitTest";
 import LessonBlocksGallery from "./pages/LessonBlocksGallery";
 import VideoMode from "./pages/VideoMode";
+import AssessmentSummary from "./pages/AssessmentSummary";
 import AssessmentPlan from "./pages/AssessmentPlan";
+import AssessmentPlanAdmin from "./pages/AssessmentPlanAdmin";
+import AiAdmin from "./pages/AiAdmin";
 import Waitlist from "./pages/waitlist/Waitlist";
 import WaitlistOnboarding from "./pages/waitlist/WaitlistOnboarding";
 import { FeedAdminProvider } from "./contexts/FeedAdminContext";
@@ -207,8 +210,11 @@ export default function App() {
       <Route path="/onboarding-minimal-v2" element={<MinimalOnboardingV2 />} />
       <Route path="/onboarding-v4" element={<MinimalOnboardingV4 />} />
       <Route path="/ai-onboarding" element={<AiOnboarding />} />
+      <Route path="/assessment-summary" element={<AssessmentSummary />} />
       {/* Throwaway — port of the AI assessment results artifact. Standalone: it has its own co-branded top bar. */}
       <Route path="/assessment-plan" element={<AssessmentPlan />} />
+      {/* Throwaway — the admin (company roll-up) view of the same assessment. */}
+      <Route path="/assessment-plan/admin" element={<AssessmentPlanAdmin />} />
       <Route path="/video" element={<VideoMode />} />
       <Route path="/waitlist" element={<Waitlist />} />
       <Route path="/waitlist-onboarding" element={<WaitlistOnboarding />} />
@@ -264,6 +270,8 @@ export default function App() {
           <Route path="recruiting" element={<TeamRecruitingPage />} />
           <Route path="*" element={<Navigate to="/team" replace />} />
         </Route>
+        {/* AI Transformation admin — the team dashboard's shell, centered on the AI program and assessment. */}
+        <Route path="/ai-admin/*" element={<AiAdmin />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/my-programs" element={<MyCourses />} />
         <Route path="/program/ai-builder" element={<ProgramHub />} />

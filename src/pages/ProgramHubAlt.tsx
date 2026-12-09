@@ -1,10 +1,10 @@
 import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import AssessmentPlan, { ScorecardPreview } from "./AssessmentPlan";
 import { sectionTitle } from "./ProgramHub";
 import ProgramRoadmap from "./ProgramRoadmap";
 import ProgramAltLiveSessions from "./ProgramAltLiveSessions";
 import ProgramAltResources from "./ProgramAltResources";
 import ProgramAltCommunity from "./ProgramAltCommunity";
-import YourLevelCard, { type LevelDimension } from "../components/YourLevelCard";
 import RecommendedBuilds from "../components/RecommendedBuilds";
 import SessionCard from "../components/SessionCard";
 import { Button } from "../components/Button";
@@ -14,6 +14,7 @@ import signalIcon from "../assets/icons/lte-signal.svg";
 import bookIcon from "../assets/icons/book-open.svg";
 import communityIcon from "../assets/icons/chat-inactive-bold.svg";
 import settingsIcon from "../assets/icons/settings.svg";
+import assessmentIcon from "../assets/icons/shopping-list-receipt-3.svg";
 import pic1 from "../assets/profile photos/pic-1.png";
 import pic5 from "../assets/profile photos/pic-5.png";
 import pic6 from "../assets/profile photos/pic-6.png";
@@ -32,19 +33,24 @@ import pic9 from "../assets/profile photos/pic-9.png";
 // (/*) route once a sub-tab's segment is in the URL.
 const BASE = "/program/ai-builder-alt";
 
-const TABS: { to: string; end?: boolean; label: string; icon: string }[] = [
-  { to: BASE, end: true, label: "Home", icon: homeIcon },
-  { to: `${BASE}/roadmap`, label: "My Roadmap", icon: roadmapIcon },
-  { to: `${BASE}/live-sessions`, label: "Live Sessions", icon: signalIcon },
-  { to: `${BASE}/resources`, label: "Resources", icon: bookIcon },
-  { to: `${BASE}/community`, label: "Community", icon: communityIcon },
-  { to: `${BASE}/settings`, label: "Settings", icon: settingsIcon },
-];
+// The experience also mounts inside /ai-admin's "Me" view, so everything that
+// builds a link takes the base path it's mounted at.
+export function programAltTabs(base: string = BASE): { to: string; end?: boolean; label: string; icon: string }[] {
+  return [
+    { to: base, end: true, label: "Home", icon: homeIcon },
+    { to: `${base}/assessment`, label: "Assessment", icon: assessmentIcon },
+    { to: `${base}/roadmap`, label: "My Roadmap", icon: roadmapIcon },
+    { to: `${base}/live-sessions`, label: "Live Sessions", icon: signalIcon },
+    { to: `${base}/resources`, label: "Resources", icon: bookIcon },
+    { to: `${base}/community`, label: "Community", icon: communityIcon },
+    { to: `${base}/settings`, label: "Settings", icon: settingsIcon },
+  ];
+}
 
 // Icons are tinted via CSS mask + bg-current so they follow the row's text
 // color (gray-light when inactive, gray-dark when active) — mirrors the My
 // Leland sidebar's NavIcon, since the source SVGs have hardcoded colors.
-function NavIcon({ src }: { src: string }) {
+export function NavIcon({ src }: { src: string }) {
   return (
     <span
       aria-hidden
@@ -75,7 +81,7 @@ const BANNER_AVATARS: { src: string; size: number; top: number; right: number }[
 
 // Home — a roll-up of the program's sections. A primary "continue your
 // roadmap" card over a grid of links into the other tabs.
-function Home() {
+function Home({ base }: { base: string }) {
   const navigate = useNavigate();
   return (
     <div className="mx-auto flex min-h-[calc(100vh-61px)] max-w-[980px] flex-col gap-8 px-4 pb-[100px] pt-16 sm:px-6">
@@ -84,18 +90,11 @@ function Home() {
         <p className="text-[16px] leading-[1.5] text-gray-light">Everything in your program, in one place.</p>
       </div>
 
-      {/* Your level — roll-up of AI L&D progress */}
-      <YourLevelCard
-        title="Experimenting"
-        description="Has the fundamentals: clear prompts, real context, safe habits. Next is Applying: has AI built into real workflows, like drafts, decks and tools."
-        value={0.42}
-        startLabel="Exploring"
-        endLabel="Building"
-        breakdown={LEVEL_DIMENSIONS}
-      />
+      {/* Roll-up of the Assessment tab's scorecard */}
+      <ScorecardPreview to={`${base}/assessment`} />
 
       {/* Your next build — recommended builds */}
-      <RecommendedBuilds title="Your next build" cta={{ label: "See my roadmap", to: `${BASE}/roadmap` }} />
+      <RecommendedBuilds title="Your next build" cta={{ label: "See my roadmap", to: `${base}/roadmap` }} />
 
       {/* Upcoming sessions — styled to match "Jump back in" */}
       <div className="flex flex-col gap-6 rounded-2xl border border-gray-stroke bg-white p-6 sm:p-8">
@@ -124,7 +123,7 @@ function Home() {
             />
           ))}
         </div>
-        <Button size="md" variant="secondary" className="self-start !bg-black/5 font-semibold" onClick={() => navigate(`${BASE}/live-sessions`)}>
+        <Button size="md" variant="secondary" className="self-start !bg-black/5 font-semibold" onClick={() => navigate(`${base}/live-sessions`)}>
           See all sessions
         </Button>
       </div>
@@ -148,11 +147,11 @@ function Home() {
               variant="secondary"
               rounded="rounded-full"
               className="!bg-white !text-gray-dark font-semibold shadow-sm transition-transform hover:!bg-white hover:scale-[1.02]"
-              onClick={() => navigate(`${BASE}/community`)}
+              onClick={() => navigate(`${base}/community`)}
             >
               Join Slack
             </Button>
-            <button type="button" onClick={() => navigate(`${BASE}/community`)} className="text-[15px] font-semibold text-white/90 transition-colors hover:text-white">
+            <button type="button" onClick={() => navigate(`${base}/community`)} className="text-[15px] font-semibold text-white/90 transition-colors hover:text-white">
               Learn more
             </button>
           </div>
@@ -174,17 +173,6 @@ function Home() {
     </div>
   );
 }
-
-// The six sub-dimensions behind the "Your level" roll-up (shown in the
-// accordion's breakdown). Scores are sample data.
-const LEVEL_DIMENSIONS: LevelDimension[] = [
-  { index: "01", title: "Opportunity awareness", description: "Whether you spot the next thing in your week that AI should take on, and stay curious.", score: 3, max: 5, levelLabel: "Analysis" },
-  { index: "02", title: "Workflow integration", description: "Whether AI is doing real work in the core of your role, not just the small things around it.", score: 3, max: 5, levelLabel: "Analysis" },
-  { index: "03", title: "Delegation depth", description: "How far your use goes: from one-off questions, to work it produces, to workflows it runs.", score: 3, max: 5, levelLabel: "Analysis" },
-  { index: "04", title: "Output judgement", description: "Whether you own what AI gives you: telling good from slop and checking it before it goes out.", score: 3, max: 5, levelLabel: "Analysis" },
-  { index: "05", title: "Compounding impact", description: "Whether AI has actually changed your work, handing off the heavy parts and freeing your time.", score: 3, max: 5, levelLabel: "Analysis" },
-  { index: "06", title: "Responsible use", description: "Whether you keep sensitive data in approved tools and mind what your agents can reach.", score: 2, max: 5, levelLabel: "Analysis" },
-];
 
 // Upcoming sessions shown on Home — a live session plus office hours to join or register for.
 const UPCOMING_SESSIONS: { title: string; dateTime: string; duration: string; day: string; status: "live" | "upcoming" }[] = [
@@ -214,48 +202,71 @@ function Placeholder({ title, description }: { title: string; description: strin
   );
 }
 
-export default function ProgramHubAlt() {
-  const rowClass = ({ isActive }: { isActive: boolean }) =>
-    `flex w-full items-center gap-3 rounded-lg px-3 py-[10px] text-left text-[15px] transition-colors ${
-      isActive ? "bg-[#222222]/5 font-semibold text-gray-dark" : "font-medium text-gray-light hover:text-gray-dark"
-    }`;
+const shellCard =
+  "shrink-0 rounded-[12px] border border-[#222222]/[0.12] bg-white shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.10),0px_2px_4px_-2px_rgba(16,24,40,0.06)]";
+const rowClass = ({ isActive }: { isActive: boolean }) =>
+  `flex w-full items-center gap-3 rounded-lg px-3 py-[10px] text-left text-[15px] transition-colors ${
+    isActive ? "bg-[#222222]/5 font-semibold text-gray-dark" : "font-medium text-gray-light hover:text-gray-dark"
+  }`;
 
+// The sidebar's card: the program's tabs.
+export function ProgramAltNav({ base = BASE }: { base?: string }) {
+  return (
+      <div className={`${shellCard} p-2`}>
+        <nav className="flex flex-col gap-1">
+          {programAltTabs(base).map((tab) => (
+            <NavLink key={tab.to} to={tab.to} end={tab.end} className={rowClass}>
+              <NavIcon src={tab.icon} />
+              <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+  );
+}
+
+// Each tab is its own route, relative to wherever this is mounted.
+export function ProgramAltPages({ base = BASE }: { base?: string }) {
+  return (
+    <Routes>
+      <Route index element={<Home base={base} />} />
+      <Route
+        path="assessment"
+        element={
+          <div className="mx-auto max-w-[980px] px-4 pb-10 pt-16 sm:px-6">
+            <AssessmentPlan embedded />
+          </div>
+        }
+      />
+      <Route path="roadmap" element={<ProgramRoadmap />} />
+      <Route path="live-sessions" element={<ProgramAltLiveSessions />} />
+      <Route path="resources" element={<ProgramAltResources />} />
+      <Route path="community" element={<ProgramAltCommunity />} />
+      <Route
+        path="settings"
+        element={
+          <Placeholder
+            title="Settings"
+            description="Manage your program preferences, notifications, and account details here."
+          />
+        }
+      />
+    </Routes>
+  );
+}
+
+export default function ProgramHubAlt() {
   return (
     <div className="flex min-h-[calc(100vh-61px)] bg-[#F9F8F3]">
       {/* Left sidebar — My Leland-style floating card of nav rows. */}
       <aside className="hidden w-[264px] shrink-0 md:block">
         <div className="sticky top-[61px] flex h-[calc(100vh-61px)] flex-col gap-4 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-5">
-          <div className="shrink-0 rounded-[12px] border border-[#222222]/[0.12] bg-white p-2 shadow-[0px_4px_8px_-2px_rgba(16,24,40,0.10),0px_2px_4px_-2px_rgba(16,24,40,0.06)]">
-            <nav className="flex flex-col gap-1">
-              {TABS.map((tab) => (
-                <NavLink key={tab.to} to={tab.to} end={tab.end} className={rowClass}>
-                  <NavIcon src={tab.icon} />
-                  <span className="min-w-0 flex-1 truncate">{tab.label}</span>
-                </NavLink>
-              ))}
-            </nav>
-          </div>
+          <ProgramAltNav />
         </div>
       </aside>
 
-      {/* Main content — each tab is its own route. */}
       <div className="min-w-0 flex-1">
-        <Routes>
-          <Route index element={<Home />} />
-          <Route path="roadmap" element={<ProgramRoadmap />} />
-          <Route path="live-sessions" element={<ProgramAltLiveSessions />} />
-          <Route path="resources" element={<ProgramAltResources />} />
-          <Route path="community" element={<ProgramAltCommunity />} />
-          <Route
-            path="settings"
-            element={
-              <Placeholder
-                title="Settings"
-                description="Manage your program preferences, notifications, and account details here."
-              />
-            }
-          />
-        </Routes>
+        <ProgramAltPages />
       </div>
     </div>
   );

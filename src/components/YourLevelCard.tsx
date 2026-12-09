@@ -104,9 +104,9 @@ function SegmentMeter({ score, max, className = "" }: { score: number; max: numb
   );
 }
 
-function BreakdownCard({ dim }: { dim: LevelDimension }) {
+export function BreakdownCard({ dim }: { dim: LevelDimension }) {
   return (
-    <div className="flex flex-col rounded-2xl border border-[#e5e5e5] p-5">
+    <div className="flex flex-col rounded-2xl border border-[#e5e5e5] bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-[17px] font-semibold leading-[1.3] text-[#222222]">{dim.title}</h3>
         <span className="shrink-0 text-[13px] font-medium tabular-nums text-[#9aa0a6]">{dim.index}</span>
