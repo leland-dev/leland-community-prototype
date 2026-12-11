@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useMemo,
   useId,
   useRef,
   useState,
@@ -8,6 +9,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/Button";
+import { useSelectedCategory } from "../contexts/SelectedCategoryContext";
 import { LelandOrb } from "../components/LelandOrb";
 import { LelandMark } from "./ai-onboarding/LelandWordmark";
 import cloudBg from "../assets/img/cloud-bg.png";
@@ -25,9 +27,14 @@ import directionIcon from "../assets/icons/Arrow, Location, Direction.svg?raw";
 import metricsIcon from "../assets/icons/Business, Chart.7.svg?raw";
 import usersIcon from "../assets/icons/users.svg?raw";
 import lightBulbIcon from "../assets/icons/light-bulb.svg?raw";
-import chevronRightIcon from "../assets/icons/chevron-right.svg?raw";
+import chevronDownIcon from "../assets/icons/chevron-down.svg?raw";
 import verizonLogo from "../assets/org-logos/verizon.svg";
-import { sectionTitle } from "./ProgramHub";
+import {
+  ContentCard,
+  ITEMS,
+  SALES_RECOMMENDED_ITEMS,
+  sectionTitle,
+} from "./ProgramHub";
 
 // AI assessment results — "Chandler's AI Development Plan". A straight port of
 // the Claude artifact prototype (individual results page) into this project's
@@ -419,10 +426,10 @@ export const NAV: { name: string; entries: NavEntry[] }[] = [
       { id: "saw", text: "What we noticed" },
       { id: "work", text: "Your work with AI" },
       { label: "Breakdown" },
+      { id: "p4", text: "Opportunity awareness" },
       { id: "p1", text: "Workflow integration" },
       { id: "p2", text: "Delegation depth" },
       { id: "p3", text: "Output judgement" },
-      { id: "p4", text: "Opportunity awareness" },
       { id: "p5", text: "Compounding impact" },
       { id: "p6", text: "Responsible use" },
     ],
@@ -431,7 +438,9 @@ export const NAV: { name: string; entries: NavEntry[] }[] = [
     name: "Your roadmap",
     entries: [
       { label: "Your roadmap" },
-      { id: "roadmap", text: "Your plan" },
+      { id: "roadmap", text: "What you'll build" },
+      { id: "experiments", text: "Quick fixes" },
+      { id: "program", text: "Your program" },
       { id: "level-3", text: "Level 3" },
       { id: "level-4", text: "Level 4" },
       { id: "level-5", text: "Level 5" },
@@ -447,10 +456,12 @@ const TOC: { label: string; ids: string[] }[][] = [
     { label: "Scorecard", ids: ["snapshot"] },
     { label: "What we noticed", ids: ["saw"] },
     { label: "Your work", ids: ["work"] },
-    { label: "Breakdown", ids: ["p1", "p2", "p3", "p4", "p5", "p6"] },
+    { label: "Breakdown", ids: ["p4", "p1", "p2", "p3", "p5", "p6"] },
   ],
   [
-    { label: "Your plan", ids: ["roadmap"] },
+    { label: "What you'll build", ids: ["roadmap"] },
+    { label: "Quick fixes", ids: ["experiments"] },
+    { label: "Your program", ids: ["program"] },
     { label: "Level 3", ids: ["level-3"] },
     { label: "Level 4", ids: ["level-4"] },
     { label: "Level 5", ids: ["level-5"] },
@@ -567,6 +578,9 @@ type Principle = {
   n: string;
   title: string;
   question: string;
+  // The breakdown card's plain-language headline and the line under it.
+  headline: string;
+  summary: string;
   score: number;
   level: string;
   weight: string;
@@ -577,10 +591,36 @@ type Principle = {
 
 const PRINCIPLES: Principle[] = [
   {
-    id: "p1",
+    id: "p4",
     n: "01",
+    title: "Opportunity awareness",
+    question:
+      "Am I identifying what AI should take off my plate and knowing when to turn to it?",
+    headline: "How well do you spot work for AI?",
+    summary:
+      "How often you notice what AI could take off your plate, and whether you reach for it when it counts.",
+    score: 3.7,
+    level: "Level 4 · Actively looking, within your lane",
+    weight: "15% of overall",
+    why: [
+      "You experiment constantly and retry when something fails.",
+      "You've spotted uses for other teams (expert verification, community comms) and acted on them.",
+      "Nearly all new uses sit inside product work. People, metrics and hiring haven't moved in 90 days.",
+    ],
+    suggestions: [
+      "One deliberate try per month on an untouched area.",
+      'Keep a running "could AI do this?" list for a week.',
+    ],
+    planTo: "level-5",
+  },
+  {
+    id: "p1",
+    n: "02",
     title: "Workflow integration",
     question: "Is AI doing real work across the core parts of my job?",
+    headline: "How much of your job runs on AI?",
+    summary:
+      "How many core parts of your work AI has a real hand in, and how central it is to each.",
     score: 4.1,
     level: "Level 4 · A regular part of most core work",
     weight: "25% of overall",
@@ -598,10 +638,13 @@ const PRINCIPLES: Principle[] = [
   },
   {
     id: "p2",
-    n: "02",
+    n: "03",
     title: "Delegation depth",
     question:
       "How deep does my use of AI go, from one-off questions to recurring work it runs for me?",
+    headline: "How much do you hand off to AI?",
+    summary:
+      "How far you go beyond one-off questions, from setups you reuse to recurring work AI runs for you.",
     score: 4.4,
     level: "Level 4 · Systems that run with little input",
     weight: "25% of overall",
@@ -618,10 +661,13 @@ const PRINCIPLES: Principle[] = [
   },
   {
     id: "p3",
-    n: "03",
+    n: "04",
     title: "Output judgement",
     question:
       "Am I good at judging the quality of what AI gives me, and do I take full ownership of its output?",
+    headline: "How well do you judge AI's work?",
+    summary:
+      "How clearly you brief AI, how carefully you check its work, and whether you own the result.",
     score: 3.1,
     level: "Level 3 · Reviews sometimes, inconsistently",
     weight: "15% of overall",
@@ -638,31 +684,14 @@ const PRINCIPLES: Principle[] = [
     planTo: "level-3",
   },
   {
-    id: "p4",
-    n: "04",
-    title: "Opportunity awareness",
-    question:
-      "Am I identifying what AI should take off my plate and knowing when to turn to it?",
-    score: 3.7,
-    level: "Level 4 · Actively looking, within your lane",
-    weight: "15% of overall",
-    why: [
-      "You experiment constantly and retry when something fails.",
-      "You've spotted uses for other teams (expert verification, community comms) and acted on them.",
-      "Nearly all new uses sit inside product work. People, metrics and hiring haven't moved in 90 days.",
-    ],
-    suggestions: [
-      "One deliberate try per month on an untouched area.",
-      'Keep a running "could AI do this?" list for a week.',
-    ],
-    planTo: "level-5",
-  },
-  {
     id: "p5",
     n: "05",
     title: "Compounding impact",
     question:
       "Is AI freeing me to do my highest-value work and expanding what I can accomplish?",
+    headline: "What is AI freeing you up to do?",
+    summary:
+      "Whether the time AI saves goes to your highest-value work, and how much more you can take on.",
     score: 3.4,
     level: "Level 3 · Clear wins, unclear reinvestment",
     weight: "12% of overall",
@@ -683,6 +712,9 @@ const PRINCIPLES: Principle[] = [
     title: "Responsible use",
     question:
       "Do I use AI safely and within my company's policies, and feel confident doing it?",
+    headline: "How safely do you use AI?",
+    summary:
+      "Whether you handle sensitive information with care, stay within company policy, and feel confident doing it.",
     score: 2.6,
     level: "Level 2–3 · Aware, not yet deliberate",
     weight: "8% of overall",
@@ -1487,402 +1519,7 @@ function JudgementVisual() {
   );
 }
 
-// One bar per day for the last 90 days: how many new kinds of work went to AI
-// that day. Zero days are a short gray stub. Sample data from a fixed formula
-// (quiet weekends, busier towards the end), so it doesn't reshuffle between
-// renders.
-const NEW_WORK: number[] = Array.from({ length: 90 }, (_, i) => {
-  const weekday = i % 7; // 5 and 6 are the weekend
-  const noise = ((i * 7919 + 104729) % 97) / 97; // 0–1, fixed per day
-  if (weekday >= 5) return noise > 0.88 ? 1 : 0;
-  const ramp = 0.35 + (i / 89) * 0.45; // more likely later in the window
-  if (noise > ramp) return 0;
-  return 1 + Math.floor((noise / ramp) * (2 + (i / 89) * 2.99));
-});
-// Shown as 45 bars: each one is two days added together.
-const NEW_WORK_BARS = Array.from(
-  { length: 45 },
-  (_, i) => NEW_WORK[i * 2] + NEW_WORK[i * 2 + 1],
-);
-const NEW_WORK_MAX = Math.max(...NEW_WORK_BARS);
-
-function OppTimeline() {
-  return (
-    <div className="-mb-5 flex flex-col">
-      <div className="flex flex-col gap-1">
-        <span className={small}>
-          Examples: hackathon scoring tool, podcast prep, meeting debriefs, a
-          lead-magnet landing page. Two retries on work that didn't land the
-          first time.
-        </span>
-      </div>
-      {/* Bars stand on the footer's top rule; a day with nothing new is a gap. */}
-      <div className="mt-5 flex h-36 items-end gap-1">
-        {NEW_WORK_BARS.map((n, i) => (
-          <div
-            key={i}
-            className="min-w-0 flex-1 rounded-t-[3px]"
-            style={{
-              height: `${(n / NEW_WORK_MAX) * 100}%`,
-              backgroundColor: BLUE,
-            }}
-          />
-        ))}
-      </div>
-      {/* Months as a footer: the baseline runs the panel's full width. */}
-      <div className="-mx-5 flex justify-between border-t border-[#222222]/15 px-5 py-1.5 text-[12px] leading-[1.5] text-[#767676]">
-        <span>Sep</span>
-        <span>Oct</span>
-        <span>Nov</span>
-        <span>Dec</span>
-      </div>
-    </div>
-  );
-}
-
-// ── Opportunity awareness: five takes on "breadth" ──────────────────────────
-// Temporary, like the wins switcher further down: the original bar chart plus
-// four alternatives that each read breadth a different way. All sample data.
-
-// A · Reach — a sonar of the whole job. Eight areas around the person, ten
-// slots each (1 + 2 + 3 + 4, ring by ring). A filled dot is a kind of work
-// they've brought to AI; the dark ones are new in the last 90 days. Breadth is
-// the shape: long spokes where they've pushed, dark wedges where they haven't.
-const REACH: { area: string; total: number; fresh: number }[] = [
-  { area: "Prototyping", total: 9, fresh: 3 },
-  { area: "Specs and docs", total: 8, fresh: 2 },
-  { area: "Comms", total: 5, fresh: 2 },
-  { area: "Strategy", total: 3, fresh: 1 },
-  { area: "Metrics", total: 1, fresh: 0 },
-  { area: "People", total: 0, fresh: 0 },
-  { area: "Hiring", total: 0, fresh: 0 },
-  { area: "Research", total: 6, fresh: 1 },
-];
-const REACH_CX = 220;
-const REACH_CY = 170;
-const REACH_RINGS = [34, 62, 90, 118];
-const REACH_FILL = {
-  fresh: "#2c42a1",
-  known: BLUE,
-  empty: "rgba(34,34,34,0.12)",
-};
-type ReachState = keyof typeof REACH_FILL;
-const reachAngle = (i: number) => ((i * 45 - 90) * Math.PI) / 180;
-
-const REACH_DOTS = REACH.flatMap((s, i) => {
-  const mid = reachAngle(i);
-  let n = 0;
-  return REACH_RINGS.flatMap((r, ring) =>
-    Array.from({ length: ring + 1 }, (_, j) => {
-      // Dots sit a fixed 21px apart along their ring, centred on the spoke.
-      const a = mid + ((j - ring / 2) * 21) / r;
-      const idx = n++;
-      const state: ReachState =
-        idx >= s.total ? "empty" : idx >= s.total - s.fresh ? "fresh" : "known";
-      return {
-        x: REACH_CX + r * Math.cos(a),
-        y: REACH_CY + r * Math.sin(a),
-        state,
-      };
-    }),
-  );
-});
-const REACH_TOTAL = REACH.reduce((n, s) => n + s.total, 0);
-const REACH_FRESH = REACH.reduce((n, s) => n + s.fresh, 0);
-
-function OppReach() {
-  const legend: [ReachState, string][] = [
-    ["fresh", `New in the last 90 days (${REACH_FRESH})`],
-    ["known", `Already part of how you work (${REACH_TOTAL - REACH_FRESH})`],
-    ["empty", "Not tried yet"],
-  ];
-  return (
-    <div className="flex flex-col gap-2">
-      <span className={small}>
-        Each dot is a kind of work in one area of your job. Filled means you've
-        brought it to AI.
-      </span>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-        <svg
-          viewBox="0 0 440 340"
-          className="h-auto w-full max-w-[440px] flex-[1_1_320px]"
-          role="img"
-          aria-label="Kinds of work brought to AI, by area of your job"
-        >
-          {REACH_RINGS.map((r) => (
-            <circle
-              key={r}
-              cx={REACH_CX}
-              cy={REACH_CY}
-              r={r}
-              fill="none"
-              stroke="rgba(34,34,34,0.07)"
-            />
-          ))}
-          <text
-            x={REACH_CX}
-            y={REACH_CY}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={11}
-            fontWeight={600}
-            fill="#767676"
-          >
-            You
-          </text>
-          {REACH_DOTS.map((d, i) => (
-            <circle
-              key={i}
-              cx={d.x}
-              cy={d.y}
-              r={4.5}
-              fill={REACH_FILL[d.state]}
-            />
-          ))}
-          {REACH.map((s, i) => {
-            const cos = Math.cos(reachAngle(i));
-            const sin = Math.sin(reachAngle(i));
-            return (
-              <text
-                key={s.area}
-                x={REACH_CX + 142 * cos}
-                y={REACH_CY + 142 * sin}
-                textAnchor={cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle"}
-                dominantBaseline="central"
-                fontSize={12}
-                fontWeight={600}
-                fill={s.total ? "#222222" : "#9b9b9b"}
-              >
-                {s.area}
-                <tspan fontWeight={400} fill={s.total ? "#767676" : "#9b9b9b"}>
-                  {` · ${s.total}`}
-                </tspan>
-              </text>
-            );
-          })}
-        </svg>
-        <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            {legend.map(([state, text]) => (
-              <span
-                key={state}
-                className="flex items-center gap-2 text-[13px] leading-[1.45] text-gray-dark"
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: REACH_FILL[state] }}
-                />
-                {text}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-col gap-1 border-t border-[#222222]/10 pt-4">
-            <span className={tileTitle}>
-              {REACH_TOTAL} kinds of work, across 5 of 8 areas
-            </span>
-            <span className={small}>
-              Everything new landed next to work AI was already doing. People
-              and hiring are still dark, and metrics has one dot.
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// B · Your week — breadth as hours, not topics. A typical working week drawn
-// as a calendar: solid blocks are work AI has a hand in, dashed blocks are
-// hours it hasn't reached. [what, hours, AI in it?]
-const WEEK: { day: string; blocks: [string, number, boolean][] }[] = [
-  {
-    day: "Mon",
-    blocks: [
-      ["Metrics review", 2, false],
-      ["Roadmap planning", 2, false],
-      ["PRDs and specs", 3, true],
-      ["Email", 1, false],
-    ],
-  },
-  {
-    day: "Tue",
-    blocks: [
-      ["Prototyping", 4, true],
-      ["1:1s", 2, false],
-      ["Interview follow-up", 2, true],
-    ],
-  },
-  {
-    day: "Wed",
-    blocks: [
-      ["PRDs and specs", 3, true],
-      ["Team meetings", 2, false],
-      ["Roadmap planning", 3, false],
-    ],
-  },
-  {
-    day: "Thu",
-    blocks: [
-      ["Customer interviews", 2, false],
-      ["Prototyping", 4, true],
-      ["Hiring loop", 2, false],
-    ],
-  },
-  {
-    day: "Fri",
-    blocks: [
-      ["Status updates", 1, true],
-      ["Stakeholder reviews", 2, false],
-      ["Prototyping", 2, true],
-      ["Email", 1, false],
-      ["1:1s", 2, false],
-    ],
-  },
-];
-const WEEK_HOUR = 26; // px per hour; blocks are 4px apart
-const WEEK_AI_HOURS = WEEK.flatMap((d) => d.blocks).reduce(
-  (n, [, h, ai]) => n + (ai ? h : 0),
-  0,
-);
-
-function OppWeek() {
-  return (
-    <div className="flex flex-col gap-4">
-      <span className={small}>
-        AI has a hand in {WEEK_AI_HOURS} of your 40 working hours. The dashed
-        blocks are hours it hasn't reached.
-      </span>
-      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
-        {WEEK.map((d) => (
-          <div key={d.day} className="flex min-w-0 flex-col gap-1">
-            <span className="pb-1 text-[12px] font-semibold leading-[1.5] text-[#767676]">
-              {d.day}
-            </span>
-            {d.blocks.map(([what, hours, ai], i) => (
-              <div
-                key={i}
-                className={`flex flex-col overflow-hidden rounded-lg px-2.5 py-1 text-[12px] leading-[1.5] ${
-                  ai
-                    ? "bg-[#d2e0f8] text-[#2c42a1]"
-                    : "border border-dashed border-[#222222]/25 bg-white text-gray-light"
-                }`}
-                style={{ height: hours * WEEK_HOUR + (hours - 1) * 4 }}
-              >
-                <span className="truncate font-semibold">{what}</span>
-                {hours > 1 && <span className="opacity-70">{hours}h</span>}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col gap-1 border-t border-[#222222]/10 pt-4">
-        <span className={tileTitle}>The biggest blocks AI hasn't reached</span>
-        <span className={small}>
-          Roadmap planning (5h), 1:1s (4h) and metrics review (2h). Customer
-          interviews stay human; the rest is open.
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// C · Moments — awareness as a hit rate. Every point in the last 90 days where
-// AI could have helped, in order: filled if they reached for it, hollow if
-// they didn't. The misses get spelled out underneath.
-const MOMENTS = [
-  true,
-  true,
-  false,
-  true,
-  true,
-  true,
-  false,
-  true,
-  false,
-  true,
-  true,
-  false,
-  true,
-  false,
-];
-const MISSED = [
-  {
-    when: "Oct 27",
-    title: "Ranking 22 feature requests",
-    body: "Sorted by gut in a planning doc.",
-    could: "Score them against the goals you'd already written down.",
-  },
-  {
-    when: "Nov 18",
-    title: "The Q4 metrics deck",
-    body: "Three hours pulling numbers into Sheets by hand.",
-    could: "Pull the data and draft the story for you to edit.",
-  },
-  {
-    when: "Every week",
-    title: "1:1 prep for five reports",
-    body: "Written from memory the morning of.",
-    could: "Gather each person's wins and open threads.",
-  },
-];
-
-function OppMoments() {
-  const hits = MOMENTS.filter(Boolean).length;
-  return (
-    <div className="flex flex-col gap-5">
-      <span className={small}>
-        We found {MOMENTS.length} in the last 90 days. You turned to AI in{" "}
-        {hits} of them.
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <div className="relative flex items-center justify-between">
-          <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[#222222]/15" />
-          {MOMENTS.map((hit, i) => (
-            <span
-              key={i}
-              className={`relative h-4 w-4 rounded-full ${
-                hit
-                  ? "bg-[#2c42a1]"
-                  : "border-[1.5px] border-dashed border-[#222222]/40 bg-white"
-              }`}
-            />
-          ))}
-        </div>
-        <div className="flex justify-between text-[12px] leading-[1.5] text-[#767676]">
-          <span>Sep</span>
-          <span>Oct</span>
-          <span>Nov</span>
-          <span>Dec</span>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {MISSED.map((m) => (
-          <div
-            key={m.title}
-            className="flex flex-col gap-3 rounded-xl bg-white p-4"
-          >
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[12px] font-semibold leading-[1.5] text-[#767676]">
-                {m.when}
-              </span>
-              <span className={tileTitle}>{m.title}</span>
-              <span className={small}>{m.body}</span>
-            </div>
-            <span className="mt-auto border-t border-[#222222]/10 pt-3 text-[13px] leading-[1.45] text-[#2c42a1]">
-              <span className="font-semibold">AI could: </span>
-              {m.could}
-            </span>
-          </div>
-        ))}
-      </div>
-      <span className="text-[12px] leading-[1.5] text-[#767676]">
-        +2 more you didn't reach for
-      </span>
-    </div>
-  );
-}
-
-// D · Playbook — breadth against peers. The 16 most common things product
+// Opportunity awareness: breadth against peers. The 16 most common things product
 // people use AI for, most common first, with the share who do each. Tiles they
 // have done are filled; the rest are open slots. [use, % of peers, done?]
 const PLAYBOOK: [string, number, boolean][] = [
@@ -1904,14 +1541,9 @@ const PLAYBOOK: [string, number, boolean][] = [
   ["Build an internal tool", 12, true],
 ];
 
-function OppPlaybook() {
-  const done = PLAYBOOK.filter(([, , d]) => d).length;
+function OpportunityVisual() {
   return (
-    <div className="flex flex-col gap-4">
-      <span className={small}>
-        The {PLAYBOOK.length} most common uses among product people we've
-        assessed, most common first. You've done {done}.
-      </span>
+    <div className={panel}>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {PLAYBOOK.map(([use, pct, isDone]) => (
           <div
@@ -1951,73 +1583,6 @@ function OppPlaybook() {
           </div>
         ))}
       </div>
-      <div className="flex flex-col gap-1 border-t border-[#222222]/10 pt-4">
-        <span className={tileTitle}>Your gaps aren't the obscure ones</span>
-        <span className={small}>
-          Two in three product people use AI on a metrics dip, and half use it
-          to rank a backlog. You're also one of the few building internal tools.
-        </span>
-      </div>
-    </div>
-  );
-}
-
-const OPP_VARIANTS = [
-  {
-    id: "reach",
-    label: "Reach",
-    title: "How far your AI use reaches",
-    View: OppReach,
-  },
-  {
-    id: "week",
-    label: "Your week",
-    title: "A typical week, and where AI is in it",
-    View: OppWeek,
-  },
-  {
-    id: "moments",
-    label: "Moments",
-    title: "Moments AI could have helped",
-    View: OppMoments,
-  },
-  {
-    id: "playbook",
-    label: "Playbook",
-    title: "What product people use AI for, and what you've tried",
-    View: OppPlaybook,
-  },
-  {
-    id: "current",
-    label: "Current",
-    title: "New kinds of work you brought to AI, last 90 days",
-    View: OppTimeline,
-  },
-];
-
-function OpportunityVisual() {
-  const [variant, setVariant] = useState("reach");
-  const { title, View } = OPP_VARIANTS.find((v) => v.id === variant)!;
-  return (
-    <div className={`${panel} flex flex-col gap-3 overflow-hidden`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className={tileTitle}>{title}</span>
-        <div className="flex items-center gap-1 rounded-full bg-[#222222]/5 p-1">
-          {OPP_VARIANTS.map((v) => (
-            <Button
-              key={v.id}
-              size="sm"
-              variant={v.id === variant ? "white" : "ghost"}
-              rounded="rounded-full"
-              className={`!py-1.5 font-semibold ${v.id === variant ? "" : "!text-gray-light"}`}
-              onClick={() => setVariant(v.id)}
-            >
-              {v.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-      <View />
     </div>
   );
 }
@@ -2288,94 +1853,27 @@ const VISUALS: Record<string, ReactNode> = {
   p6: <ResponsibleVisual />,
 };
 
-// "Suggestions to improve": a row of small white cards that scrolls sideways,
-// each a light-bulb badge and one suggestion.
+// "Suggestions to improve": small white cards, three to a row, each a light-bulb
+// badge and one suggestion.
 function Suggestions({ items }: { items: string[] }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  // Which sides have cards cut off: drives the edge rules and the chevrons.
-  const [more, setMore] = useState({ left: false, right: false });
-
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const update = () =>
-      setMore({
-        left: el.scrollLeft > 1,
-        right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-      });
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      ro.disconnect();
-    };
-  }, []);
-
-  // One card (310px) plus the 12px gap per press.
-  const step = (dir: 1 | -1) =>
-    scroller.current?.scrollBy({ left: dir * 322, behavior: "smooth" });
-
-  const edge = "pointer-events-none absolute inset-y-0 w-px bg-gray-stroke";
   return (
-    <div className="flex flex-col gap-0.5">
-      <div className="flex min-h-[24px] items-center justify-between gap-3">
-        <span className={tileTitle}>Suggestions to improve</span>
-        {(more.left || more.right) && (
-          <div className="flex items-center gap-0 -mr-2.5">
-            <Button
-              size="tag"
-              variant="ghost"
-              iconOnly
-              className="!p-0 hover:!bg-transparent hover:text-gray-light disabled:hover:text-gray-dark"
-              aria-label="Previous suggestions"
-              disabled={!more.left}
-              onClick={() => step(-1)}
-            >
-              <InlineIcon
-                svg={chevronRightIcon}
-                className="h-8 w-8 rotate-180"
-              />
-            </Button>
-            <Button
-              size="tag"
-              variant="ghost"
-              iconOnly
-              className="!p-0 hover:!bg-transparent hover:text-gray-light disabled:hover:text-gray-dark"
-              aria-label="More suggestions"
-              disabled={!more.right}
-              onClick={() => step(1)}
-            >
-              <InlineIcon svg={chevronRightIcon} className="h-8 w-8" />
-            </Button>
+    <div className="flex flex-col gap-2.5">
+      <span className={tileTitle}>Suggestions to improve</span>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {items.map((it) => (
+          <div
+            key={it}
+            className="flex items-center gap-2.5 rounded-lg border border-gray-stroke bg-white px-3 py-4 shadow-[0px_1px_2px_rgba(16,24,40,0.06)]"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F1E6] text-[#674D39]">
+              <InlineIcon svg={lightBulbIcon} className="h-5 w-5" />
+            </span>
+            <span className="text-[14px] font-normal leading-[1.3] text-gray-light">
+              {/* A lone sentence drops its full stop; two sentences keep theirs. */}
+              {it.includes(". ") ? it : it.replace(/\.$/, "")}
+            </span>
           </div>
-        )}
-      </div>
-      {/* The scroller clips at the card's content edges; a hairline, a little
-          taller than the cards, marks whichever side has cards cut off. */}
-      <div className="relative">
-        {more.left && <span className={`${edge} left-0`} />}
-        {more.right && <span className={`${edge} right-0`} />}
-        <div
-          ref={scroller}
-          className="flex gap-3 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {items.map((it) => (
-            <div
-              key={it}
-              className="flex w-[310px] shrink-0 items-center gap-2.5 rounded-lg border border-gray-stroke bg-white px-3 py-4 shadow-[0px_1px_2px_rgba(16,24,40,0.06)]"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F1E6] text-[#674D39]">
-                <InlineIcon svg={lightBulbIcon} className="h-5 w-5" />
-              </span>
-              <span className="text-[14px] font-normal leading-[1.3] text-gray-light">
-                {/* A lone sentence drops its full stop; two sentences keep theirs. */}
-                {it.includes(". ") ? it : it.replace(/\.$/, "")}
-              </span>
-            </div>
-          ))}
-        </div>
+        ))}
       </div>
     </div>
   );
@@ -2510,12 +2008,16 @@ function PrincipleCard({ p }: { p: Principle }) {
   return (
     <section id={p.id} className={card}>
       <div className="flex flex-wrap items-start justify-between gap-8">
-        <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-2">
-          <div className="pb-2">
-            <PrincipleIcon id={p.id} size={44} />
-          </div>
-          <h2 className={cardTitle}>{p.title}</h2>
-          <p className={sub}>{p.question}</p>
+        <div className="flex min-w-0 flex-[999_1_400px] flex-col gap-3">
+          {/* The principle's name, small, beside its mark. */}
+          <span className="flex items-center gap-2 [&_svg]:text-gray-light">
+            <PrincipleIcon id={p.id} size={18} />
+            <span className="text-[15px] font-medium leading-[1.45] text-gray-light">
+              {p.title}
+            </span>
+          </span>
+          <h2 className={cardTitle}>{p.headline}</h2>
+          <p className={`${sub} max-w-[560px]`}>{p.summary}</p>
         </div>
         {/* Score dial — sits directly on the card, like the scorecard's —
             with the link to the reasoning right under the number. */}
@@ -2549,132 +2051,139 @@ function PrincipleCard({ p }: { p: Principle }) {
 // The level the roadmap starts the person in.
 const START_LEVEL = 3;
 
-// All five Builder Program levels, in order. Levels below START_LEVEL carry
-// the reason the person tested out of them; the rest carry what to expect and
-// the principles and builds that level works on. Sample data.
+// All five Builder Program levels, in order. Each carries a line about the
+// level (for levels below START_LEVEL, why the person tested out of it), a
+// preview of its sessions.
+// Sample data.
 type PlanLevel = {
   n: number;
   title: string;
-  testedOut?: string;
-  meta?: string;
-  expect?: string;
-  principles?: { id: string; from: string; to: string; note: string }[];
-  builds?: { title: string; meta: string }[];
+  expect: string;
+  sessions: { title: string; body: string }[];
 };
 
 const PLAN_LEVELS: PlanLevel[] = [
   {
     n: 1,
     title: "AI Foundations",
-    testedOut:
+    expect:
       "AI is already your first move on new work, and your briefs are among the clearest we've seen.",
+    sessions: [
+      {
+        title: "How AI Actually Works",
+        body: "What a model is good at, where it guesses, and how to tell the difference in your own work.",
+      },
+      {
+        title: "Write a Brief AI Can Run With",
+        body: "Goal, audience, context and examples: the four things you already put in most requests.",
+      },
+      {
+        title: "Make AI Your First Move",
+        body: "Reaching for AI at the start of a task instead of after the first draft.",
+      },
+      {
+        title: "Check the Work Before It Ships",
+        body: "A quick read for wrong facts, made-up sources and anything that doesn't sound like you.",
+      },
+    ],
   },
   {
     n: 2,
     title: "10x Your Impact with AI",
-    testedOut:
+    expect:
       "Seven reusable systems built and five still running. You already work this way.",
+    sessions: [
+      {
+        title: "Turn a Repeat Task into a System",
+        body: "Spotting the work you do every week and saving the setup so you never start from zero.",
+      },
+      {
+        title: "Give AI Your Context",
+        body: "Saved instructions, files and examples, so every request starts with what you already know.",
+      },
+      {
+        title: "Connect Your Tools",
+        body: "Bringing your docs, notes and messages to AI instead of pasting them in by hand.",
+      },
+      {
+        title: "Ship Your First Agent Team",
+        body: "A few small helpers that pass work to each other, like your interview-to-PRD intake.",
+      },
+    ],
   },
   {
     n: 3,
     title: "Build Complex Agentic Workflows",
-    meta: "4 live sessions · about 3 weeks",
     expect:
       "Your systems run, but nothing checks them. Here you chain tools into full workflows with review and privacy steps built in, so what ships is work you'd sign.",
-    principles: [
+    sessions: [
       {
-        id: "p3",
-        from: "3.1",
-        to: "4.0",
-        note: "Review becomes a step, not an instinct.",
+        title: "Map a Workflow End to End",
+        body: "Your interview intake already starts most specs. Here you draw every step from call to PRD and pick where AI owns it.",
       },
       {
-        id: "p6",
-        from: "2.6",
-        to: "3.5",
-        note: "Customer details are stripped by default.",
-      },
-    ],
-    builds: [
-      {
-        title: "Interview intake with built-in anonymizing",
-        meta: "Small · about 2 hours",
+        title: "Build Review into the Workflow",
+        body: "Drafts to John often ship on a first pass. A review step in the workflow catches the wrong assumption before he does.",
       },
       {
-        title: "Review checklist for PRDs and the monthly update",
-        meta: "Small · about 1 hour",
+        title: "Handle Sensitive Data by Default",
+        body: "Customer interview details go in unstripped today. You add an anonymizing step so they never reach the model.",
+      },
+      {
+        title: "Fix or Retire What's Gone Quiet",
+        body: "Two of your seven systems stopped running without a decision. You set up a check that tells you when one drifts.",
       },
     ],
   },
   {
     n: 4,
     title: "Create Autonomous Agents",
-    meta: "4 live sessions · about 3 weeks",
     expect:
       "Today your agents assist. In this level they own a whole outcome on a schedule, and your job shifts from doing the work to approving it.",
-    principles: [
+    sessions: [
       {
-        id: "p2",
-        from: "4.4",
-        to: "5.0",
-        note: "Hand off outcomes, not tasks.",
+        title: "Hand Off an Outcome, Not a Task",
+        body: "The monthly product update is the first one to go: the agent gathers, drafts and sends it to you for sign-off.",
       },
       {
-        id: "p6",
-        from: "3.5",
-        to: "4.0",
-        note: "Approval on anything that writes.",
+        title: "Put Your Agents on a Schedule",
+        body: "Work that starts without you asking, like a status update waiting in your drafts every Friday.",
       },
       {
-        id: "p5",
-        from: "3.4",
-        to: "4.0",
-        note: "Name what each agent lets you stop doing.",
-      },
-    ],
-    builds: [
-      {
-        title: "Monthly update agent, fully delegated",
-        meta: "Medium · about half a day",
+        title: "Add Approval Gates",
+        body: "A couple of your agents can change things with no review. Anything that posts to Slack or Notion asks first.",
       },
       {
-        title: "Approval gate for agents that post to Slack or Notion",
-        meta: "Small · about 30 min",
+        title: "Spend the Time You Get Back",
+        body: "Naming what each agent lets you stop doing, so the hours go to the work you said matters most.",
       },
     ],
   },
   {
     n: 5,
     title: "Build Your Agent Workforce",
-    meta: "5 live sessions and Demo Day · about 4 weeks",
     expect:
       "Take what works in product and extend it to the parts of your job AI hasn't touched: metrics, people and hiring. Several agents, one system you oversee.",
-    principles: [
+    sessions: [
       {
-        id: "p4",
-        from: "3.7",
-        to: "4.5",
-        note: "New uses outside your own lane.",
+        title: "Design Your Agent Org Chart",
+        body: "Which agent owns what, who it reports to, and where you stay in the loop.",
       },
       {
-        id: "p1",
-        from: "4.1",
-        to: "4.5",
-        note: "Core areas rebuilt around AI, not just assisted.",
-      },
-    ],
-    builds: [
-      {
-        title: "Weekly metrics pulse",
-        meta: "Small · about 2 hours",
+        title: "Take AI Outside Your Lane",
+        body: "Nearly all your new uses sit inside product work. You start with a weekly metrics pulse and 1:1 prep.",
       },
       {
-        title: "Interviews to spec, rebuilt end to end",
-        meta: "Large · about 2 days",
+        title: "Give Your Agents a Shared Brain",
+        body: "One place for goals, decisions and context, so every agent reads the same roadmap you do.",
       },
       {
-        title: "1:1 prep agent",
-        meta: "Small · about 2 hours",
+        title: "Measure Your Agents' Work",
+        body: "A scorecard for each agent's output, so you know what to trust and what still needs your eyes.",
+      },
+      {
+        title: "Demo Day",
+        body: "You show the system running and what it has taken off your plate.",
       },
     ],
   },
@@ -2682,12 +2191,99 @@ const PLAN_LEVELS: PlanLevel[] = [
 
 const SKY = "#3889CB";
 
-// One stop on the roadmap timeline. Tested-out levels are a short, quiet row
-// with a check; levels in the plan open up into what to expect plus two
-// callouts, the principles and the builds that level works on.
+// How a level's lessons are shown when it's open. "list" is the one being
+// tried: every lesson as a row, a numbered box with its title beside it. "cards" is
+// the earlier design: four thumbnail cards, a carousel below lg.
+const LESSON_LAYOUT = "list" as "list" | "cards";
+
+// How many lessons the cards layout previews; the rest are counted in a note.
+const SESSION_PREVIEW = 4;
+// Bar widths for the session thumbnails, so they don't all look the same.
+const THUMB_BARS: [string, string][] = [
+  ["52%", "80%"],
+  ["42%", "74%"],
+  ["47%", "70%"],
+  ["54%", "76%"],
+];
+
+type Lesson = PlanLevel["sessions"][number];
+
+// Lessons as a numbered list, one per row: the number in a small gray box and
+// the title beside it. Titles only; the line about each lesson stays with the
+// cards layout.
+function LessonList({ lessons }: { lessons: Lesson[] }) {
+  return (
+    <ol className="flex flex-col gap-2.5">
+      {lessons.map((s, i) => (
+        <li key={s.title} className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-hover text-[13px] font-semibold leading-none text-gray-extra-light"
+          >
+            {i + 1}
+          </span>
+          <span className="min-w-0 text-[15px] font-medium leading-[1.35] text-gray-light">
+            {s.title}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Lessons as thumbnail cards: the first four, with a note for any more. On
+// mobile they scroll sideways, with the next one peeking in; from lg up they
+// sit four across.
+function LessonCards({ lessons }: { lessons: Lesson[] }) {
+  const shown = lessons.slice(0, SESSION_PREVIEW);
+  const extra = lessons.length - shown.length;
+  return (
+    <>
+      <div className="flex gap-x-4 gap-y-6 overflow-x-auto pr-6 [scrollbar-width:none] sm:pr-12 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pr-0 [&::-webkit-scrollbar]:hidden">
+        {shown.map((s, i) => {
+          const [top, bottom] = THUMB_BARS[i % THUMB_BARS.length];
+          return (
+            <div
+              key={s.title}
+              className="flex w-[78%] min-w-0 shrink-0 flex-col gap-1 sm:w-[44%] lg:w-auto"
+            >
+              <div
+                aria-hidden
+                className="mb-2 flex h-[88px] flex-col justify-center gap-2 rounded-xl bg-[#FFF1D6] px-4"
+              >
+                <span
+                  className="h-1.5 rounded-full bg-[#FFD96F]"
+                  style={{ width: top }}
+                />
+                <span
+                  className="h-1.5 rounded-full bg-white"
+                  style={{ width: bottom }}
+                />
+              </div>
+              <span className={eyebrow}>Lesson {i + 1}</span>
+              <span className={tileTitle}>{s.title}</span>
+              <span className={small}>{s.body}</span>
+            </div>
+          );
+        })}
+      </div>
+      {extra > 0 && (
+        <span className={small}>
+          + {extra} more {extra === 1 ? "lesson" : "lessons"}
+        </span>
+      )}
+    </>
+  );
+}
+
+// One stop on the roadmap timeline: the level's name and a line about it,
+// and, when opened, its lessons and a button to start the level.
+// Every level reads the same; only the node and the tag say where they stand.
 function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
   const tested = level.n < START_LEVEL;
   const start = level.n === START_LEVEL;
+  // Only the level the person starts in is open to begin with.
+  const [open, setOpen] = useState(start);
   return (
     <li
       id={`level-${level.n}`}
@@ -2719,88 +2315,84 @@ function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
         )}
       </div>
 
-      {tested ? (
-        <div className={`flex flex-col gap-1 pt-1 ${last ? "" : "pb-8"}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={eyebrow}>Level {level.n}</span>
-            <Tag tone="green" className="!py-0">
-              Tested out
-            </Tag>
-          </div>
-          <span className="text-[18px] font-semibold leading-[1.3] text-gray-light">
-            {level.title}
-          </span>
-          <span className={`${small} max-w-[560px]`}>{level.testedOut}</span>
-        </div>
-      ) : (
-        <div className={`flex flex-col gap-5 pt-1 ${last ? "" : "pb-12"}`}>
-          <div className="flex flex-col gap-2">
+      <div className={`flex flex-col pt-1 ${last ? "" : "pb-10"}`}>
+        <div
+          className="group flex cursor-pointer items-start justify-between gap-4"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <div className="flex min-w-0 flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className={eyebrow}>Level {level.n}</span>
+              {tested && (
+                <Tag tone="gray" className="!py-0 !text-gray-extra-light">
+                  Tested out
+                </Tag>
+              )}
               {start && <Tag className="!py-0">Start here</Tag>}
-              <span className="text-[12px] leading-[1.5] text-[#767676]">
-                {level.meta}
-              </span>
             </div>
-            <h3 className="font-serif text-[28px] font-medium leading-[1.2] text-gray-dark">
+            <h3
+              className={`font-serif text-[28px] font-medium leading-[1.2] ${tested ? "text-gray-extra-light" : "text-gray-dark"}`}
+            >
               {level.title}
             </h3>
             <p className={`${sub} max-w-[620px]`}>{level.expect}</p>
           </div>
+          {/* The whole header toggles; the button's own click bubbles up to
+              it, so keyboard and screen-reader users get the same control. */}
+          <Button
+            size="md"
+            variant="ghost"
+            iconOnly
+            className="shrink-0 group-hover:bg-gray-hover"
+            aria-expanded={open}
+            aria-controls={`level-${level.n}-sessions`}
+            aria-label={`${open ? "Hide" : "Show"} Level ${level.n} lessons`}
+          >
+            <InlineIcon
+              svg={chevronDownIcon}
+              className={`h-5 w-5 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+            />
+          </Button>
+        </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="flex flex-col gap-3.5 rounded-2xl bg-gray-hover p-5">
-              <span className={eyebrow}>Principles you'll work on</span>
-              {level.principles?.map((lp) => {
-                const principle = PRINCIPLES.find((p) => p.id === lp.id)!;
-                return (
-                  <div key={lp.id} className="flex items-start gap-2.5">
-                    <span className="pt-px">
-                      <PrincipleIcon id={lp.id} size={18} />
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[14px] font-semibold leading-[1.35] text-gray-dark">
-                        {principle.title}
-                      </span>
-                      <span className={small}>{lp.note}</span>
-                    </div>
-                    <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold tabular-nums leading-[1.45] text-gray-dark">
-                      <span className="font-normal text-gray-light">
-                        {lp.from} →
-                      </span>{" "}
-                      {lp.to}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex flex-col gap-3.5 rounded-2xl bg-gray-hover p-5">
-              <span className={eyebrow}>What you'll build</span>
-              {level.builds?.map((b) => (
-                <div key={b.title} className="flex items-start gap-2.5">
-                  <span
-                    aria-hidden
-                    className="mt-px h-[18px] w-[18px] shrink-0 rounded-[5px] bg-[#ffd96f]"
-                  />
-                  <div className="flex min-w-0 flex-col">
-                    <span className="text-[14px] font-semibold leading-[1.35] text-gray-dark">
-                      {b.title}
-                    </span>
-                    <span className={small}>{b.meta}</span>
-                  </div>
-                </div>
-              ))}
+        {/* The collapsible part. The row animates between 0fr and 1fr, so it
+            opens to whatever height the lessons need. With the cards layout
+            it runs out through the card's right padding below lg, so the
+            carousel reaches the card's edge. */}
+        <div
+          id={`level-${level.n}-sessions`}
+          aria-hidden={!open}
+          className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${LESSON_LAYOUT === "cards" ? "-mr-6 sm:-mr-12 lg:mr-0" : ""} ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="flex flex-col gap-4 pt-6">
+              {LESSON_LAYOUT === "list" ? (
+                <LessonList lessons={level.sessions} />
+              ) : (
+                <>
+                  <span className={tileTitle}>
+                    A preview of what to expect:
+                  </span>
+                  <LessonCards lessons={level.sessions} />
+                </>
+              )}
+
+              <div className="mt-2">
+                <CardCta variant={start ? "dark" : "outline"}>
+                  Start level {level.n}
+                </CardCta>
+              </div>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </li>
   );
 }
 
-// The roadmap half of the page, all in one card: a blue sky with the assigned
-// level and the orb, a bank of cloud under it, a fade into white, and on the
-// white the plan itself, a timeline of all five program levels.
+// The top of the roadmap half of the page: a blue sky with the assigned level
+// and the orb, a bank of cloud under it, a fade into white, and on the white
+// the builds to do next.
 function Roadmap() {
   // Entrance, replayed every time the card scrolls into view: the clouds
   // rise first, then the headline, the label under it, and last the orb. It
@@ -2836,6 +2428,19 @@ function Roadmap() {
   });
   const label = enter(640, 16);
   const headline = enter(500, 20);
+
+  // The builds to look forward to: the hub's library, filtered to the
+  // person's category (product, unless they've picked another).
+  const { selectedCategory } = useSelectedCategory();
+  const category = selectedCategory ?? "Product";
+  const builds = useMemo(() => {
+    const matches = ITEMS.filter(
+      (it) =>
+        it.collection !== "Community builds" &&
+        it.categories.includes(category),
+    );
+    return matches.length ? matches.slice(0, 8) : SALES_RECOMMENDED_ITEMS;
+  }, [category]);
   const clouds = enter(0, 56);
 
   return (
@@ -2888,36 +2493,146 @@ function Roadmap() {
         </div>
       </div>
 
-      {/* The plan, on the white the sky fades into. */}
-      <div className="relative flex flex-col gap-10 px-6 pb-8 pt-2 sm:px-12 sm:pb-12">
-        <p className={`${sub} max-w-[620px]`}>
-          You tested out of Levels 1 and 2, so your plan starts in Level{" "}
-          {START_LEVEL} and runs through Level 5. Here's what each level works
-          on, based on your results.
-        </p>
-        <ol className="flex flex-col">
-          {PLAN_LEVELS.map((level, i) => (
-            <PlanStop
-              key={level.n}
-              level={level}
-              last={i === PLAN_LEVELS.length - 1}
-            />
+      {/* On the white the sky fades into: the builds ahead, as a grid that
+          wraps onto as many rows as it needs. */}
+      <div className="relative flex flex-col gap-6 px-6 pb-8 pt-2 sm:px-12 sm:pb-12">
+        <div className="flex flex-col gap-2">
+          <h3 className={cardTitle}>What you'll build along the way</h3>
+          <p className={`${sub} max-w-[620px]`}>
+            Over the coming weeks you'll build working tools like these, picked
+            for {category.toLowerCase()} work. Each one is yours to keep using.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-x-5 gap-y-8 min-[520px]:grid-cols-2 lg:grid-cols-4">
+          {builds.map((it) => (
+            <ContentCard key={it.title} item={it} />
           ))}
-        </ol>
-        <CardFooter>
-          <CardCta>See my learning path</CardCta>
-        </CardFooter>
+        </div>
       </div>
+    </section>
+  );
+}
+
+// Where the person stands in the Builder Program: a headline that says it in
+// a line, then the timeline of all five levels.
+function ProgramLevels() {
+  const tested = PLAN_LEVELS.filter((l) => l.n < START_LEVEL).map((l) => l.n);
+  const left = PLAN_LEVELS.length - tested.length;
+  return (
+    <section id="program" className={`${card} gap-8`}>
+      <div className="flex flex-col gap-2">
+        <h3 className={cardTitle}>
+          You're starting at Level {START_LEVEL} of {PLAN_LEVELS.length}
+        </h3>
+        <p className={`${sub} max-w-[620px]`}>
+          Your results put you past Levels {tested.join(" and ")} of the Builder
+          Program, so you have {left} levels to go.
+        </p>
+      </div>
+      <ol className="flex flex-col">
+        {PLAN_LEVELS.map((level, i) => (
+          <PlanStop
+            key={level.n}
+            level={level}
+            last={i === PLAN_LEVELS.length - 1}
+          />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// Quick wins, in their own card under the roadmap: a checklist of small
+// fixes and habits, each with how long it takes.
+// Sample data.
+const EXPERIMENTS = [
+  {
+    title: "Check three things before a PRD or the monthly update leaves you",
+    body: "Facts checked, assumptions named, one thing only you know added.",
+    time: "5 min per doc",
+  },
+  {
+    title: "Open your next status update by asking AI for the first draft",
+    body: "Paste the week's Linear changes and edit what comes back. Status updates still start from a blank page.",
+    time: "10 min",
+  },
+  {
+    title: "Bring AI into your weekly metrics review once",
+    body: "AI has not touched this area yet. Ask it to find the one number that changed most and why.",
+    time: "15 min",
+  },
+  {
+    title: "Write one line after each win: what you stopped doing",
+    body: "It makes the freed time visible, to you and to us the next time you take this.",
+    time: "2 min",
+  },
+];
+
+function Experiments() {
+  // Which items are ticked off. Kept on the page only; it resets on reload.
+  const [done, setDone] = useState<string[]>([]);
+  const toggle = (title: string) =>
+    setDone((d) =>
+      d.includes(title) ? d.filter((t) => t !== title) : [...d, title],
+    );
+  return (
+    <section id="experiments" className={card}>
+      <h3 className={cardTitle}>Quick fixes and good habits</h3>
+      {/* A plain list, hairlines between the rows. */}
+      <ul className="flex flex-col divide-y divide-gray-stroke border-t border-gray-stroke [&>li:last-child>label]:pb-0">
+        {EXPERIMENTS.map((e) => {
+          const checked = done.includes(e.title);
+          return (
+            <li key={e.title}>
+              {/* The whole row is the checkbox's label, so a click anywhere
+                  on it ticks the item. */}
+              <label className="group flex cursor-pointer items-center gap-4 py-4 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gray-dark">
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={checked}
+                  onChange={() => toggle(e.title)}
+                />
+                {checked ? (
+                  <CheckBadge size={24} />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="h-6 w-6 shrink-0 rounded-full border-[1.5px] border-[#222222]/30 bg-white transition-colors group-hover:border-[#222222]/60"
+                  />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span
+                    className={`${tileTitle} ${checked ? "!text-gray-extra-light line-through" : ""}`}
+                  >
+                    {e.title}
+                  </span>
+                  <span
+                    className={`${small} ${checked ? "!text-gray-extra-light" : ""}`}
+                  >
+                    {e.body}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 whitespace-nowrap text-[14px] font-medium leading-[1.5] ${checked ? "text-gray-extra-light" : "text-gray-light"}`}
+                >
+                  {e.time}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
 
 // ── Scoring modal ───────────────────────────────────────────────────────────
 const SCORING_ROWS: [string, string, string, string][] = [
+  ["Opportunity awareness", "3.7", "15%", "+0.08"],
   ["Workflow integration", "4.1", "25%", "+0.13"],
   ["Delegation depth", "4.4", "25%", "+0.13"],
   ["Output judgement", "3.1", "15%", "+0.08"],
-  ["Opportunity awareness", "3.7", "15%", "+0.08"],
   ["Compounding impact", "3.4", "12%", "+0.06"],
   ["Responsible use", "2.6", "8%", "+0.04"],
 ];
@@ -3312,6 +3027,8 @@ export default function AssessmentPlan({
               ))}
 
               <Roadmap />
+              <Experiments />
+              <ProgramLevels />
 
               {/* CTA banner */}
               <div
