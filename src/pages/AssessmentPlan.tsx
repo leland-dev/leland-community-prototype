@@ -12,7 +12,7 @@ import { Button } from "../components/Button";
 import { useSelectedCategory } from "../contexts/SelectedCategoryContext";
 import { LelandOrb } from "../components/LelandOrb";
 import { LelandMark } from "./ai-onboarding/LelandWordmark";
-import cloudBg from "../assets/img/cloud-bg.png";
+import ctaCover from "../assets/img/nature-trees.jpg";
 import cloudCutout from "../assets/img/cloud-transparent.png";
 import planCardBg from "../assets/img/card-bg.png";
 import shareIcon from "../assets/icons/share-arrow.svg?raw";
@@ -32,6 +32,7 @@ import verizonLogo from "../assets/org-logos/verizon.svg";
 import {
   ContentCard,
   ITEMS,
+  type Item,
   SALES_RECOMMENDED_ITEMS,
   sectionTitle,
 } from "./ProgramHub";
@@ -441,9 +442,6 @@ export const NAV: { name: string; entries: NavEntry[] }[] = [
       { id: "roadmap", text: "What you'll build" },
       { id: "experiments", text: "Quick fixes" },
       { id: "program", text: "Your program" },
-      { id: "level-3", text: "Level 3" },
-      { id: "level-4", text: "Level 4" },
-      { id: "level-5", text: "Level 5" },
     ],
   },
 ];
@@ -462,9 +460,6 @@ const TOC: { label: string; ids: string[] }[][] = [
     { label: "What you'll build", ids: ["roadmap"] },
     { label: "Quick fixes", ids: ["experiments"] },
     { label: "Your program", ids: ["program"] },
-    { label: "Level 3", ids: ["level-3"] },
-    { label: "Level 4", ids: ["level-4"] },
-    { label: "Level 5", ids: ["level-5"] },
   ],
 ];
 
@@ -2390,6 +2385,60 @@ function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
   );
 }
 
+// "What you'll walk away with": the builds ahead as a grid, with a row
+// of filters for the kind of work each one is for.
+function Builds({ items, category }: { items: Item[]; category: string }) {
+  const goals = [...new Set(items.map((it) => it.useCase))];
+  const [goal, setGoal] = useState<string | null>(null);
+  const shown = goal ? items.filter((it) => it.useCase === goal) : items;
+  const chip = (label: string, value: string | null, count: number) => (
+    <Button
+      key={label}
+      size="sm"
+      variant={goal === value ? "dark" : "secondary"}
+      rounded="rounded-full"
+      className="font-semibold"
+      aria-pressed={goal === value}
+      onClick={() => setGoal(value)}
+    >
+      {label}
+      <span className="font-normal opacity-60">{count}</span>
+    </Button>
+  );
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <h3 className={cardTitle}>What you'll walk away with</h3>
+        <p className={`${sub} max-w-[620px]`}>
+          Over the coming weeks you'll build working tools like these, picked
+          for {category.toLowerCase()} work. Each one is yours to keep using.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {chip("All", null, items.length)}
+        {goals.map((g) =>
+          chip(g, g, items.filter((it) => it.useCase === g).length),
+        )}
+      </div>
+      <div className="grid grid-cols-1 gap-x-5 gap-y-8 min-[520px]:grid-cols-2 lg:grid-cols-4">
+        {shown.map((it) => (
+          <ContentCard key={it.title} item={it} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Builds from outside the product category that fit this person's results:
+// the people, metrics and hiring work AI hasn't reached yet, and the agents
+// the later levels build towards. Added after the product builds.
+const EXTRA_PRODUCT_BUILDS = [
+  "Build a 1:1 prep assistant",
+  "Automate your recurring reports",
+  "Design your AI chief of staff",
+  "Build an agent that finds where work gets stuck",
+];
+
 // The top of the roadmap half of the page: a blue sky with the assigned level
 // and the orb, a bank of cloud under it, a fade into white, and on the white
 // the builds to do next.
@@ -2439,7 +2488,15 @@ function Roadmap() {
         it.collection !== "Community builds" &&
         it.categories.includes(category),
     );
-    return matches.length ? matches.slice(0, 8) : SALES_RECOMMENDED_ITEMS;
+    if (!matches.length) return SALES_RECOMMENDED_ITEMS;
+    const extras =
+      category === "Product"
+        ? EXTRA_PRODUCT_BUILDS.flatMap((title) => {
+            const it = ITEMS.find((x) => x.title === title);
+            return it && !matches.includes(it) ? [it] : [];
+          })
+        : [];
+    return [...matches, ...extras].slice(0, 12);
   }, [category]);
   const clouds = enter(0, 56);
 
@@ -2493,42 +2550,20 @@ function Roadmap() {
         </div>
       </div>
 
-      {/* On the white the sky fades into: the builds ahead, as a grid that
-          wraps onto as many rows as it needs. */}
+      {/* On the white the sky fades into: the builds ahead. */}
       <div className="relative flex flex-col gap-6 px-6 pb-8 pt-2 sm:px-12 sm:pb-12">
-        <div className="flex flex-col gap-2">
-          <h3 className={cardTitle}>What you'll build along the way</h3>
-          <p className={`${sub} max-w-[620px]`}>
-            Over the coming weeks you'll build working tools like these, picked
-            for {category.toLowerCase()} work. Each one is yours to keep using.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-x-5 gap-y-8 min-[520px]:grid-cols-2 lg:grid-cols-4">
-          {builds.map((it) => (
-            <ContentCard key={it.title} item={it} />
-          ))}
-        </div>
+        <Builds items={builds} category={category} />
       </div>
     </section>
   );
 }
 
-// Where the person stands in the Builder Program: a headline that says it in
-// a line, then the timeline of all five levels.
+// The Builder Program: the timeline of all five levels, showing which ones
+// the person tested out of and where they start.
 function ProgramLevels() {
-  const tested = PLAN_LEVELS.filter((l) => l.n < START_LEVEL).map((l) => l.n);
-  const left = PLAN_LEVELS.length - tested.length;
   return (
     <section id="program" className={`${card} gap-8`}>
-      <div className="flex flex-col gap-2">
-        <h3 className={cardTitle}>
-          You're starting at Level {START_LEVEL} of {PLAN_LEVELS.length}
-        </h3>
-        <p className={`${sub} max-w-[620px]`}>
-          Your results put you past Levels {tested.join(" and ")} of the Builder
-          Program, so you have {left} levels to go.
-        </p>
-      </div>
+      <h3 className={cardTitle}>Your program</h3>
       <ol className="flex flex-col">
         {PLAN_LEVELS.map((level, i) => (
           <PlanStop
@@ -2624,6 +2659,68 @@ function Experiments() {
         })}
       </ul>
     </section>
+  );
+}
+
+// The closing banner. Its headline and button fade and rise in, one after the
+// other, each time the banner scrolls into view (the same entrance as the
+// roadmap's sky), and reset out of sight once it has left the screen.
+function CtaBanner() {
+  const banner = useRef<HTMLDivElement>(null);
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const el = banner.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) setEntered(false);
+        else if (entry.intersectionRatio >= 0.4) setEntered(true);
+      },
+      { threshold: [0, 0.4] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Fade and rise from `rise` px below, starting `delay` ms after entering.
+  const enter = (delay: number, rise: number) => ({
+    className: entered
+      ? "transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none"
+      : "",
+    style: {
+      transitionDelay: entered ? `${delay}ms` : "0ms",
+      opacity: entered ? 1 : 0,
+      transform: entered ? "none" : `translateY(${rise}px)`,
+    },
+  });
+  const headline = enter(0, 20);
+  const cta = enter(180, 16);
+
+  return (
+    <div
+      ref={banner}
+      className="flex flex-col items-center gap-4 rounded-2xl bg-[#4a6b3a] bg-cover bg-center px-8 py-[88px] text-center sm:py-28"
+      style={{ backgroundImage: `url("${ctaCover}")` }}
+    >
+      <h2
+        className={`font-serif text-[36px] font-medium leading-[1.1] text-white [text-wrap:balance] sm:text-[44px] ${headline.className}`}
+        style={headline.style}
+      >
+        Ready to take your next step?
+      </h2>
+      {/* The wrapper carries the entrance, so it doesn't fight the button's
+          own hover transition. */}
+      <div className={cta.className} style={cta.style}>
+        <Button
+          size="lg"
+          variant="white"
+          rounded="rounded-full"
+          className={`font-semibold ${SOLID_WHITE_HOVER}`}
+        >
+          Start level {START_LEVEL}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -3030,26 +3127,7 @@ export default function AssessmentPlan({
               <Experiments />
               <ProgramLevels />
 
-              {/* CTA banner */}
-              <div
-                className="flex flex-col items-center gap-4 rounded-2xl bg-[#3f7cc4] bg-cover bg-bottom px-8 py-20 text-center"
-                style={{ backgroundImage: `url("${cloudBg}")` }}
-              >
-                <h2 className="max-w-[460px] font-serif text-[36px] font-medium leading-[1.1] text-white sm:text-[44px]">
-                  Ready to take your next step?
-                </h2>
-                <Button
-                  size="lg"
-                  variant="white"
-                  rounded="rounded-full"
-                  className={`font-semibold ${SOLID_WHITE_HOVER}`}
-                >
-                  See my learning path →
-                </Button>
-                <span className="text-[13px] leading-[1.45] text-white">
-                  Retake opens Jan 3. We'll check in then to see what changed.
-                </span>
-              </div>
+              <CtaBanner />
 
               {/* Footer */}
               <div className="flex flex-wrap items-start justify-between gap-6">

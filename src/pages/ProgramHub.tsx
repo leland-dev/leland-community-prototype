@@ -533,11 +533,11 @@ export function ContentCard({ item }: { item: Item }) {
             <span className="truncate text-[12px] text-gray-light">{item.author}</span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {item.collection === "Skills" ? (
-              <IconCode className="size-3.5 shrink-0 text-gray-light" />
+              <IconCode className="size-3.5 shrink-0 text-gray-light [&_path]:[stroke-width:1px]" />
             ) : (
-              <IconLightBulb className="size-3.5 shrink-0 text-gray-light" />
+              <IconLightBulb className="size-3.5 shrink-0 text-gray-light [&_path]:[stroke-width:1px]" />
             )}
             <span className="truncate text-[12px] text-gray-light">{item.collection === "Skills" ? "Skill" : "Tutorial"}</span>
           </div>
