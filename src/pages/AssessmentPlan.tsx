@@ -2388,15 +2388,49 @@ function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
 // "What you'll walk away with": the builds ahead as one grid. The last row
 // fades out to white under an "and more" badge, so the list reads as going on.
 function Builds({ items }: { items: Item[] }) {
+  // Entrance, replayed each time the grid scrolls into view: the cards fade
+  // and rise in one after another, left to right, row by row. It resets out
+  // of sight once the grid has left the screen.
+  const grid = useRef<HTMLDivElement>(null);
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) setEntered(false);
+        else if (entry.intersectionRatio >= 0.1) setEntered(true);
+      },
+      { threshold: [0, 0.1] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <>
-      <h3 className={cardTitle}>What you'll walk away with</h3>
+      <h3 className={`${cardTitle} mb-3`}>What you'll walk away with</h3>
       {/* The grid is pulled up past the card's bottom edge, which cuts the
           last row off partway through. */}
-      <div className="relative overflow-hidden">
+      <div ref={grid} className="relative overflow-hidden">
         <div className="-mb-[84px] grid grid-cols-1 gap-x-5 gap-y-8 min-[520px]:grid-cols-2 lg:grid-cols-4">
-          {items.map((it) => (
-            <ContentCard key={it.title} item={it} />
+          {items.map((it, i) => (
+            <div
+              key={it.title}
+              className={
+                entered
+                  ? "transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none"
+                  : ""
+              }
+              style={{
+                // Each card starts 50ms after the one before it.
+                transitionDelay: entered ? `${i * 50}ms` : "0ms",
+                opacity: entered ? 1 : 0,
+                transform: entered ? "none" : "translateY(16px)",
+              }}
+            >
+              <ContentCard item={it} />
+            </div>
           ))}
         </div>
         {/* The fade over the bottom of the last row, at 85% strength, and
@@ -2407,7 +2441,7 @@ function Builds({ items }: { items: Item[] }) {
         />
         <div className="absolute inset-x-0 bottom-0 flex justify-center pb-8">
           <span className="rounded-full bg-gray-hover/80 px-4 py-2 text-[15px] font-medium leading-[1.2] text-gray-light backdrop-blur-md">
-            and more
+            And more!
           </span>
         </div>
       </div>
