@@ -2385,45 +2385,31 @@ function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
   );
 }
 
-// "What you'll walk away with": the builds ahead as a grid, with a row
-// of filters for the kind of work each one is for.
-function Builds({ items, category }: { items: Item[]; category: string }) {
-  const goals = [...new Set(items.map((it) => it.useCase))];
-  const [goal, setGoal] = useState<string | null>(null);
-  const shown = goal ? items.filter((it) => it.useCase === goal) : items;
-  const chip = (label: string, value: string | null, count: number) => (
-    <Button
-      key={label}
-      size="sm"
-      variant={goal === value ? "dark" : "secondary"}
-      rounded="rounded-full"
-      className="font-semibold"
-      aria-pressed={goal === value}
-      onClick={() => setGoal(value)}
-    >
-      {label}
-      <span className="font-normal opacity-60">{count}</span>
-    </Button>
-  );
+// "What you'll walk away with": the builds ahead as one grid. The last row
+// fades out to white under an "and more" badge, so the list reads as going on.
+function Builds({ items }: { items: Item[] }) {
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h3 className={cardTitle}>What you'll walk away with</h3>
-        <p className={`${sub} max-w-[620px]`}>
-          Over the coming weeks you'll build working tools like these, picked
-          for {category.toLowerCase()} work. Each one is yours to keep using.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {chip("All", null, items.length)}
-        {goals.map((g) =>
-          chip(g, g, items.filter((it) => it.useCase === g).length),
-        )}
-      </div>
-      <div className="grid grid-cols-1 gap-x-5 gap-y-8 min-[520px]:grid-cols-2 lg:grid-cols-4">
-        {shown.map((it) => (
-          <ContentCard key={it.title} item={it} />
-        ))}
+      <h3 className={cardTitle}>What you'll walk away with</h3>
+      {/* The grid is pulled up past the card's bottom edge, which cuts the
+          last row off partway through. */}
+      <div className="relative overflow-hidden">
+        <div className="-mb-[84px] grid grid-cols-1 gap-x-5 gap-y-8 min-[520px]:grid-cols-2 lg:grid-cols-4">
+          {items.map((it) => (
+            <ContentCard key={it.title} item={it} />
+          ))}
+        </div>
+        {/* The fade over the bottom of the last row, at 85% strength, and
+            the badge floating on it. */}
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 h-[100px] bg-gradient-to-b from-white/0 via-white/85 via-55% to-white opacity-[0.85]"
+        />
+        <div className="absolute inset-x-0 bottom-0 flex justify-center pb-8">
+          <span className="rounded-full bg-gray-hover/80 px-4 py-2 text-[15px] font-medium leading-[1.2] text-gray-light backdrop-blur-md">
+            and more
+          </span>
+        </div>
       </div>
     </>
   );
@@ -2437,6 +2423,10 @@ const EXTRA_PRODUCT_BUILDS = [
   "Automate your recurring reports",
   "Design your AI chief of staff",
   "Build an agent that finds where work gets stuck",
+  "Automate support ticket triage",
+  "Automate interview debrief summaries",
+  "Create interview scorecards for every role",
+  "Build a new hire onboarding assistant",
 ];
 
 // The top of the roadmap half of the page: a blue sky with the assigned level
@@ -2496,7 +2486,7 @@ function Roadmap() {
             return it && !matches.includes(it) ? [it] : [];
           })
         : [];
-    return [...matches, ...extras].slice(0, 12);
+    return [...matches, ...extras].slice(0, 16);
   }, [category]);
   const clouds = enter(0, 56);
 
@@ -2551,8 +2541,8 @@ function Roadmap() {
       </div>
 
       {/* On the white the sky fades into: the builds ahead. */}
-      <div className="relative flex flex-col gap-6 px-6 pb-8 pt-2 sm:px-12 sm:pb-12">
-        <Builds items={builds} category={category} />
+      <div className="relative flex flex-col gap-6 px-6 pt-2 sm:px-12">
+        <Builds items={builds} />
       </div>
     </section>
   );
