@@ -28,6 +28,7 @@ import metricsIcon from "../assets/icons/Business, Chart.7.svg?raw";
 import usersIcon from "../assets/icons/users.svg?raw";
 import lightBulbIcon from "../assets/icons/light-bulb.svg?raw";
 import chevronDownIcon from "../assets/icons/chevron-down.svg?raw";
+import dotsIcon from "../assets/icons/dots-horizontal.svg?raw";
 import verizonLogo from "../assets/org-logos/verizon.svg";
 import {
   ContentCard,
@@ -2385,9 +2386,9 @@ function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
   );
 }
 
-// "What you'll walk away with": the builds ahead as one grid. The last row
-// fades out to white under an "and more" badge, so the list reads as going on.
-function Builds({ items }: { items: Item[] }) {
+// The builds as one grid of library cards. The last row fades out to white
+// under an "And more!" badge, so the list reads as going on.
+function BuildCards({ items }: { items: Item[] }) {
   // Entrance, replayed each time the grid scrolls into view: the cards fade
   // and rise in one after another, left to right, row by row. It resets out
   // of sight once the grid has left the screen.
@@ -2409,7 +2410,6 @@ function Builds({ items }: { items: Item[] }) {
 
   return (
     <>
-      <h3 className={`${cardTitle} mb-3`}>What you'll walk away with</h3>
       {/* The grid is pulled up past the card's bottom edge, which cuts the
           last row off partway through. */}
       <div ref={grid} className="relative overflow-hidden">
@@ -2445,6 +2445,515 @@ function Builds({ items }: { items: Item[] }) {
           </span>
         </div>
       </div>
+    </>
+  );
+}
+
+// ── "What you'll walk away with": ways to show the builds as a plan ─────────
+// Temporary: a switcher to compare structures that read as a roadmap, not a
+// content library. Pick one and delete the rest. The level and week each build
+// lands in are made up here, by spreading the builds evenly in order.
+
+// A build's picture. Skills have no picture of their own, so they get a soft
+// yellow block.
+function BuildThumb({ item, className }: { item: Item; className: string }) {
+  return (
+    <div
+      className={`shrink-0 overflow-hidden border border-gray-stroke bg-[#FFF1D6] ${className}`}
+    >
+      {item.collection !== "Skills" && (
+        <img src={item.image} alt="" className="h-full w-full object-cover" />
+      )}
+    </div>
+  );
+}
+
+// The levels still ahead, each with its share of the builds, in order.
+function buildsByLevel(items: Item[]) {
+  const levels = PLAN_LEVELS.filter((l) => l.n >= START_LEVEL);
+  const per = Math.ceil(items.length / levels.length);
+  return levels.map((level, i) => ({
+    level,
+    items: items.slice(i * per, (i + 1) * per),
+  }));
+}
+
+// A · Next, later — a two-bucket roadmap board. "Next" is this level's
+// builds, with pictures; "Later" is everything in the levels after it.
+function PlanBoard({ items }: { items: Item[] }) {
+  const [next, ...rest] = buildsByLevel(items);
+  const later = rest.flatMap((g) => g.items);
+  const laterLevels = rest.map((g) => g.level.n);
+  const cols = [
+    {
+      label: "Next",
+      note: `Level ${next.level.n} · ${next.level.title}`,
+      list: next.items,
+    },
+    {
+      label: "Later",
+      note:
+        laterLevels.length > 1
+          ? `Levels ${laterLevels[0]} to ${laterLevels[laterLevels.length - 1]}`
+          : `Level ${laterLevels[0]}`,
+      list: later,
+    },
+  ];
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {cols.map(({ label, note, list }, c) => (
+        <div
+          key={label}
+          className={`flex flex-col gap-4 rounded-2xl p-5 ${
+            c === 0
+              ? "border border-gray-stroke bg-white shadow-[0px_2px_8px_rgba(16,24,40,0.06)]"
+              : "bg-gray-hover"
+          }`}
+        >
+          <div className="flex flex-col gap-0.5">
+            <span className="font-serif text-[22px] font-medium leading-[1.2] text-gray-dark">
+              {label}
+            </span>
+            <span className={small}>{note}</span>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {list.map((it) => (
+              <li key={it.title} className="flex items-center gap-3">
+                {c === 0 ? (
+                  <BuildThumb
+                    item={it}
+                    className="h-[40px] w-[76px] rounded-md"
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
+                  />
+                )}
+                <span
+                  className={`min-w-0 text-[14px] font-medium leading-[1.35] ${c === 0 ? "text-gray-dark" : "text-gray-light"}`}
+                >
+                  {it.title}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// D · Milestones — three checkpoints on one line. Under each: the level, a
+// line on what changes by the end of it, and its builds as a checklist.
+function PlanMilestones({ items }: { items: Item[] }) {
+  const cols = buildsByLevel(items);
+  return (
+    <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-3">
+      {cols.map(({ level, items: list }, c) => (
+        <div key={level.n} className="flex flex-col gap-4">
+          {/* The checkpoint, and the line on to the next one. */}
+          <div className="flex items-center">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold leading-none ${
+                c === 0
+                  ? "text-white shadow-[0_0_0_4px_rgba(56,137,203,0.18)]"
+                  : "border border-gray-stroke bg-white text-gray-light"
+              }`}
+              style={c === 0 ? { background: SKY } : undefined}
+            >
+              {level.n}
+            </span>
+            <span
+              aria-hidden
+              className="ml-3 hidden h-px flex-1 bg-gray-stroke lg:block"
+            />
+          </div>
+          <div className="flex flex-col gap-1 lg:pr-8">
+            <span className={eyebrow}>By the end of Level {level.n}</span>
+            <span className="font-serif text-[20px] font-medium leading-[1.25] text-gray-dark">
+              {level.title}
+            </span>
+          </div>
+          <ul className="flex flex-col gap-2.5 lg:pr-8">
+            {list.map((it) => (
+              <li key={it.title} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden
+                  className="mt-px h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
+                />
+                <span className="text-[14px] leading-[1.35] text-gray-light">
+                  {it.title}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// F · Timeline — one vertical rail. Each level is a checkpoint on it, and its
+// builds hang off the rail underneath as small stops.
+function PlanTimeline({ items }: { items: Item[] }) {
+  const groups = buildsByLevel(items);
+  return (
+    <ol className="relative flex flex-col">
+      <span
+        aria-hidden
+        className="absolute bottom-5 left-[15px] top-4 w-px bg-gray-stroke"
+      />
+      {groups.map(({ level, items: list }, g) => (
+        <li key={level.n} className="flex flex-col">
+          <div
+            className={`relative flex items-center gap-4 ${g === 0 ? "" : "pt-7"}`}
+          >
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold leading-none ${
+                g === 0
+                  ? "text-white"
+                  : "border border-gray-stroke bg-white text-gray-light"
+              }`}
+              style={g === 0 ? { background: SKY } : undefined}
+            >
+              {level.n}
+            </span>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="text-[20px] font-semibold leading-[1.25] text-gray-dark">
+                {level.title}
+              </span>
+              {g === 0 && <Tag className="!py-0">You're here</Tag>}
+            </div>
+          </div>
+          <ul className="flex flex-col">
+            {list.map((it) => (
+              <li
+                key={it.title}
+                className="relative flex items-center gap-4 pt-3.5"
+              >
+                <span className="flex w-8 shrink-0 justify-center">
+                  <span
+                    aria-hidden
+                    className="h-[9px] w-[9px] rounded-full border border-[#B8B8B8] bg-white"
+                  />
+                </span>
+                <BuildThumb
+                  item={it}
+                  className="h-[40px] w-[76px] rounded-md"
+                />
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-[15px] font-medium leading-[1.35] text-gray-dark">
+                    {it.title}
+                  </span>
+                  <span className={small}>{it.useCase}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// G · Next + later, as lists — the same two buckets, without a lead build.
+// "Next" is the first eight builds as two columns of small rows with
+// pictures; "Later" is everything after, as a plain two-column list.
+const NEXT_LIST_COUNT = 8;
+function PlanNextLaterList({ items }: { items: Item[] }) {
+  const levels = PLAN_LEVELS.filter((l) => l.n >= START_LEVEL);
+  const next = { level: levels[0], items: items.slice(0, NEXT_LIST_COUNT) };
+  const later = items.slice(NEXT_LIST_COUNT);
+  const laterLevels = levels.slice(1).map((l) => l.n);
+  const heading =
+    "text-[14px] font-medium leading-[1.45] text-gray-extra-light";
+  // Split down the middle so each column reads top to bottom.
+  const half = Math.ceil(next.items.length / 2);
+  const columns = [next.items.slice(0, half), next.items.slice(half)];
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        <p className="-mt-4 mb-2 text-[15px] leading-[1.45] text-gray-light">
+          Here's what you'll build next, in Level {next.level.n}:{" "}
+          {next.level.title}.
+        </p>
+        <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
+          {columns.map((col, c) => (
+            <ul
+              key={c}
+              className={`flex flex-col divide-y divide-gray-stroke [&>li:last-child]:pb-0 ${
+                c === 0
+                  ? "[&>li:first-child]:pt-0"
+                  : "max-lg:border-t max-lg:border-gray-stroke lg:[&>li:first-child]:pt-0"
+              }`}
+            >
+              {col.map((it) => (
+                <li key={it.title} className="flex items-center gap-4 py-3.5">
+                  <BuildThumb
+                    item={it}
+                    className="h-[50px] w-[96px] rounded-md"
+                  />
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-[14px] font-semibold leading-[1.35] text-gray-dark">
+                      {it.title}
+                    </span>
+                    <span className={small}>{it.useCase}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+      {later.length > 0 && (
+        <div className="flex flex-col gap-4 rounded-2xl bg-gray-hover p-5">
+          <span className={heading}>
+            Later ·{" "}
+            {laterLevels.length > 1
+              ? `Levels ${laterLevels[0]} to ${laterLevels[laterLevels.length - 1]}`
+              : `Level ${laterLevels[0]}`}
+          </span>
+          <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
+            {later.map((it) => (
+              <li key={it.title} className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="mt-px h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
+                />
+                <span className="min-w-0 text-[14px] font-medium leading-[1.35] text-gray-light">
+                  {it.title}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// H · Itinerary — an agenda. When it happens on the left (now, next, later
+// and the level), what you build on the right.
+function PlanItinerary({ items }: { items: Item[] }) {
+  const groups = buildsByLevel(items);
+  const labels = ["Now", "Next", "Later"];
+  return (
+    <div className="flex flex-col divide-y divide-gray-stroke border-t border-gray-stroke">
+      {groups.map(({ level, items: list }, g) => (
+        <div
+          key={level.n}
+          className="grid grid-cols-1 gap-x-10 gap-y-4 py-6 last:pb-0 lg:grid-cols-[220px_minmax(0,1fr)]"
+        >
+          <div className="flex flex-col gap-1">
+            <span className="font-serif text-[22px] font-medium leading-[1.2] text-gray-dark">
+              {labels[g] ?? "Later"}
+            </span>
+            <span className={small}>
+              Level {level.n} · {level.title}
+            </span>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {list.map((it) => (
+              <li
+                key={it.title}
+                className="flex items-baseline justify-between gap-6"
+              >
+                <span
+                  className={`min-w-0 text-[15px] font-medium leading-[1.35] ${g === 0 ? "text-gray-dark" : "text-gray-light"}`}
+                >
+                  {it.title}
+                </span>
+                <span className="hidden shrink-0 text-[13px] leading-[1.45] text-gray-extra-light sm:block">
+                  {it.useCase}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// I · Next, then later — the queue and the board together. "Next" leads with
+// one large build and lists the rest of this level beside it, with pictures;
+// "Later" is everything after, as a plain two-column list.
+function PlanNextLater({ items }: { items: Item[] }) {
+  const [next, ...rest] = buildsByLevel(items);
+  const [first, ...queue] = next.items;
+  const later = rest.flatMap((g) => g.items);
+  const laterLevels = rest.map((g) => g.level.n);
+  const heading =
+    "text-[14px] font-medium leading-[1.45] text-gray-extra-light";
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        <p className="-mt-4 mb-2 text-[15px] leading-[1.45] text-gray-light">
+          Here's what you'll build next, in Level {next.level.n}:{" "}
+          {next.level.title}.
+        </p>
+        <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="flex flex-col gap-4">
+            <BuildThumb
+              item={first}
+              className="aspect-[120/63] w-full rounded-xl"
+            />
+            <div className="flex flex-col gap-1.5">
+              <span className="font-serif text-[24px] font-medium leading-[1.2] text-gray-dark">
+                {first.title}
+              </span>
+              <span className="text-[14px] leading-[1.45] text-gray-light">
+                {first.description}
+              </span>
+            </div>
+          </div>
+          <ul className="flex flex-col divide-y divide-gray-stroke [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+            {queue.map((it) => (
+              <li key={it.title} className="flex items-center gap-4 py-3.5">
+                <BuildThumb
+                  item={it}
+                  className="h-[50px] w-[96px] rounded-md"
+                />
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-[14px] font-semibold leading-[1.35] text-gray-dark">
+                    {it.title}
+                  </span>
+                  <span className={small}>{it.useCase}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {later.length > 0 && (
+        <div className="flex flex-col gap-4 rounded-2xl bg-gray-hover p-5">
+          <span className={heading}>
+            Later ·{" "}
+            {laterLevels.length > 1
+              ? `Levels ${laterLevels[0]} to ${laterLevels[laterLevels.length - 1]}`
+              : `Level ${laterLevels[0]}`}
+          </span>
+          <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
+            {later.map((it) => (
+              <li key={it.title} className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="mt-px h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
+                />
+                <span className="min-w-0 text-[14px] font-medium leading-[1.35] text-gray-light">
+                  {it.title}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const PLAN_VARIANTS = [
+  { id: "nextlater", label: "Next + later", View: PlanNextLater },
+  { id: "timeline", label: "Timeline", View: PlanTimeline },
+  {
+    id: "nextlaterlist",
+    label: "Next + later (lists)",
+    View: PlanNextLaterList,
+  },
+  { id: "itinerary", label: "Itinerary", View: PlanItinerary },
+  { id: "board", label: "Next, later", View: PlanBoard },
+  { id: "milestones", label: "Milestones", View: PlanMilestones },
+  { id: "cards", label: "Cards", View: BuildCards },
+];
+
+function Builds({ items }: { items: Item[] }) {
+  const [variant, setVariant] = useState("nextlater");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menuOpen]);
+  const { View } = PLAN_VARIANTS.find((v) => v.id === variant)!;
+  // The plan layouts lead with the first build, so builds with a picture go
+  // first; the cards keep the library's order.
+  const ordered = useMemo(
+    () =>
+      [...items].sort(
+        (a, b) =>
+          Number(a.collection === "Skills") - Number(b.collection === "Skills"),
+      ),
+    [items],
+  );
+  return (
+    <>
+      <div
+        className={`flex items-start justify-between gap-4 ${variant === "cards" ? "mb-3" : ""}`}
+      >
+        <h3 className={cardTitle}>What you'll walk away with</h3>
+        {/* Temporary: the layout picker, tucked behind a three-dot menu. */}
+        <div ref={menuRef} className="relative shrink-0">
+          <Button
+            size="md"
+            variant="ghost"
+            iconOnly
+            aria-label="Choose a layout"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <InlineIcon svg={dotsIcon} className="h-5 w-5" />
+          </Button>
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full z-30 mt-2 flex w-56 flex-col rounded-2xl border border-gray-stroke bg-white p-2 shadow-lg"
+            >
+              {PLAN_VARIANTS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={v.id === variant}
+                  onClick={() => {
+                    setVariant(v.id);
+                    setMenuOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[14px] font-medium leading-[1.2] transition-colors hover:bg-gray-hover ${
+                    v.id === variant ? "text-gray-dark" : "text-gray-light"
+                  }`}
+                >
+                  {v.label}
+                  {v.id === variant && (
+                    <span
+                      aria-hidden
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-gray-dark"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {variant === "cards" ? (
+        <View items={items} />
+      ) : (
+        // The cards run off the card's bottom edge; the plans need its padding.
+        <div className="pb-8 sm:pb-12">
+          <View items={ordered} />
+        </div>
+      )}
     </>
   );
 }
@@ -2601,7 +3110,7 @@ function ProgramLevels() {
   );
 }
 
-// Quick wins, in their own card under the roadmap: a checklist of small
+// Quick wins, in their own card under the roadmap: a few small
 // fixes and habits, each with how long it takes.
 // Sample data.
 const EXPERIMENTS = [
@@ -2628,60 +3137,31 @@ const EXPERIMENTS = [
 ];
 
 function Experiments() {
-  // Which items are ticked off. Kept on the page only; it resets on reload.
-  const [done, setDone] = useState<string[]>([]);
-  const toggle = (title: string) =>
-    setDone((d) =>
-      d.includes(title) ? d.filter((t) => t !== title) : [...d, title],
-    );
   return (
     <section id="experiments" className={card}>
       <h3 className={cardTitle}>Quick fixes and good habits</h3>
-      {/* A plain list, hairlines between the rows. */}
-      <ul className="flex flex-col divide-y divide-gray-stroke border-t border-gray-stroke [&>li:last-child>label]:pb-0">
-        {EXPERIMENTS.map((e) => {
-          const checked = done.includes(e.title);
-          return (
-            <li key={e.title}>
-              {/* The whole row is the checkbox's label, so a click anywhere
-                  on it ticks the item. */}
-              <label className="group flex cursor-pointer items-center gap-4 py-4 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gray-dark">
-                <input
-                  type="checkbox"
-                  className="sr-only"
-                  checked={checked}
-                  onChange={() => toggle(e.title)}
-                />
-                {checked ? (
-                  <CheckBadge size={24} />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="h-6 w-6 shrink-0 rounded-full border-[1.5px] border-[#222222]/30 bg-white transition-colors group-hover:border-[#222222]/60"
-                  />
-                )}
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span
-                    className={`${tileTitle} ${checked ? "!text-gray-extra-light line-through" : ""}`}
-                  >
-                    {e.title}
-                  </span>
-                  <span
-                    className={`${small} ${checked ? "!text-gray-extra-light" : ""}`}
-                  >
-                    {e.body}
-                  </span>
-                </div>
-                <span
-                  className={`shrink-0 whitespace-nowrap text-[14px] font-medium leading-[1.5] ${checked ? "text-gray-extra-light" : "text-gray-light"}`}
-                >
-                  {e.time}
-                </span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
+      {/* Plain rows on the card, each with the light bulb from "Suggestions
+          to improve" and the time it takes at the right. */}
+      <div className="flex flex-col gap-7">
+        {EXPERIMENTS.map((e) => (
+          <div key={e.title} className="flex items-center gap-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F3F1E6] text-[#674D39]">
+              <InlineIcon svg={lightBulbIcon} className="h-5 w-5" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-[15px] font-semibold leading-[1.3] text-gray-dark">
+                {e.title}
+              </span>
+              <span className="text-[14px] font-normal leading-[1.4] text-gray-light">
+                {e.body}
+              </span>
+            </div>
+            <span className="shrink-0 whitespace-nowrap pl-3 text-[13px] font-medium leading-[1.4] text-gray-extra-light">
+              {e.time}
+            </span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
