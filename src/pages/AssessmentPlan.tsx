@@ -1606,7 +1606,7 @@ const SYSTEMS: [string, string, Tone][] = [
   ["Podcast prep agent", "Retired", "gray"],
 ];
 
-function DelegationVisual() {
+function DelegationRungs() {
   return (
     <div className="flex flex-wrap items-stretch gap-4">
       <div
@@ -1652,6 +1652,480 @@ function DelegationVisual() {
         <span className="text-[12px] leading-[1.5] text-[#767676]">
           +2 more
         </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Delegation depth: other ways to picture it ──────────────────────────────
+// Temporary: six alternatives to the rungs-and-systems panels, each answering
+// a different question about how much gets handed off. Pick one (or two) and
+// delete the rest. All sample data, written to agree with the "Why this
+// score" notes: seven systems built, five running, two gone quiet, and agents
+// that assist but don't yet own an outcome.
+const note = "text-[12px] leading-[1.5] text-[#767676]";
+// You is a quiet gray (a step darker than the panel it sits on), AI is pale
+// blue, and a step they share is solid dark blue.
+const WHO_CHIP = {
+  you: "bg-[#222222]/[0.07] text-gray-dark",
+  ai: "border border-[#2c42a1]/25 bg-[#e2ecfb] text-[#2c42a1]",
+  both: "bg-[#2c42a1] text-white",
+};
+const WHO_LABEL = { you: "You", ai: "AI", both: "Both" };
+type Who = keyof typeof WHO_CHIP;
+
+// A · Who does which part — each recurring job split into start, middle and
+// finish, coloured by who does it.
+const HANDOFF_PARTS: [string, Who, Who, Who][] = [
+  ["Weekly product sync prep", "ai", "ai", "you"],
+  ["Chief of Staff digest", "ai", "ai", "you"],
+  ["Interviews to PRD", "you", "ai", "you"],
+  ["Monthly product update", "you", "ai", "you"],
+  ["Status updates", "you", "both", "you"],
+  ["Weekly metrics review", "you", "you", "you"],
+  ["Roadmap prioritization", "you", "you", "you"],
+];
+
+function DelegationParts() {
+  return (
+    <div className={`${panel} flex flex-col gap-4`}>
+      <div className="grid grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] items-center gap-x-2 gap-y-2">
+        <span />
+        {["Starts it", "Does the work", "Signs off"].map((h) => (
+          <span
+            key={h}
+            className="text-[12px] font-medium leading-[1.3] text-gray-extra-light"
+          >
+            {h}
+          </span>
+        ))}
+        {HANDOFF_PARTS.map(([job, ...parts]) => (
+          <Fragment key={job}>
+            <span className="pr-2 text-[13px] font-medium leading-[1.35] text-gray-dark">
+              {job}
+            </span>
+            {parts.map((who, i) => (
+              <span
+                key={i}
+                className={`flex h-7 items-center justify-center rounded-md text-[12px] font-semibold leading-none ${WHO_CHIP[who]}`}
+              >
+                {WHO_LABEL[who]}
+              </span>
+            ))}
+          </Fragment>
+        ))}
+      </div>
+      <span className={note}>
+        AI does the middle of five of your seven recurring jobs. You still sign
+        off on every one and start most of them. At a 5, the first two columns
+        are blue and you only approve.
+      </span>
+    </div>
+  );
+}
+
+// B · How long the leash is — every system on one autonomy scale. The last
+// stop is empty, which is the gap between a 4 and a 5.
+const LEASH_STOPS = [
+  "You ask each time",
+  "Reusable setup",
+  "Runs on a schedule",
+  "Acts and reports back",
+  "Owns the outcome",
+];
+// [system, stop (0–4), still running?]
+const LEASH_SYSTEMS: [string, number, boolean][] = [
+  ["Interview summary skill", 1, false],
+  ["Release notes skill", 1, true],
+  ["Podcast prep agent", 2, false],
+  ["Weekly product sync prep", 2, true],
+  ["Standup digest", 2, true],
+  ["Voice-to-PRD intake", 3, true],
+  ["Chief of Staff agent", 3, true],
+];
+
+function DelegationLeash() {
+  return (
+    <div className={`${panel} flex flex-col gap-4`}>
+      <div className="grid grid-cols-1 gap-x-2 gap-y-4 sm:grid-cols-5">
+        {LEASH_STOPS.map((stop, s) => {
+          const here = LEASH_SYSTEMS.filter(([, at]) => at === s);
+          return (
+            <div key={stop} className="flex flex-col gap-2.5">
+              {/* The scale: a dot per stop on one line (desktop only). */}
+              <div className="hidden items-center sm:flex">
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${here.length ? "bg-[#2c42a1]" : "border border-[#949494] bg-white"}`}
+                />
+                {s < LEASH_STOPS.length - 1 && (
+                  <span className="ml-1 h-px flex-1 bg-[#222222]/15" />
+                )}
+              </div>
+              <span className="text-[12px] font-semibold leading-[1.3] text-gray-dark">
+                {stop}
+              </span>
+              <div className="flex flex-col gap-1.5">
+                {here.map(([name, , running]) => (
+                  <span
+                    key={name}
+                    className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] font-medium leading-[1.3] ${
+                      running
+                        ? "bg-white text-gray-dark shadow-[0px_1px_2px_rgba(16,24,40,0.06)]"
+                        : "border border-dashed border-[#222222]/25 text-gray-light"
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ background: running ? GREEN : "#E0A100" }}
+                    />
+                    {name}
+                  </span>
+                ))}
+                {here.length === 0 && (
+                  <span className="rounded-md border border-dashed border-[#222222]/25 px-2 py-1.5 text-[12px] leading-[1.3] text-gray-extra-light">
+                    {s === 0 ? "None" : "Nothing here yet"}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <span className={note}>
+        Seven systems: five running (green), two gone quiet (yellow). Your two
+        furthest along act and report back, but none owns an outcome yet. That
+        empty last stop is what a 5 looks like.
+      </span>
+    </div>
+  );
+}
+
+// C · What ran without you — last week's AI runs, one square each, split by
+// who started them. [day, you started, started itself]
+const RUNS_WEEK: [string, number, number][] = [
+  ["Mon", 6, 2],
+  ["Tue", 5, 1],
+  ["Wed", 7, 2],
+  ["Thu", 4, 1],
+  ["Fri", 6, 2],
+  ["Sat", 2, 1],
+  ["Sun", 2, 0],
+];
+
+function DelegationRuns() {
+  const self = RUNS_WEEK.reduce((n, [, , s]) => n + s, 0);
+  const total = RUNS_WEEK.reduce((n, [, y, s]) => n + y + s, 0);
+  return (
+    <div
+      className={`${panel} flex flex-wrap items-end justify-between gap-x-10 gap-y-6`}
+    >
+      <div className="flex max-w-[280px] flex-col gap-2">
+        <span className="font-serif text-[44px] font-medium leading-none text-gray-dark">
+          {self} of {total}
+        </span>
+        <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+          AI runs last week started without you
+        </span>
+        <span className={note}>
+          Mostly the Monday sync prep and the daily Chief of Staff digest.
+          Typical for your role is fewer than 1 in 20.
+        </span>
+        <div className="flex items-center gap-4 pt-2">
+          {[
+            [BLUE, "Started itself"],
+            ["#2222221f", "You started"],
+          ].map(([color, label]) => (
+            <span
+              key={label}
+              className="flex items-center gap-1.5 text-[12px] leading-[1.3] text-gray-light"
+            >
+              <span
+                className="h-2.5 w-2.5 rounded-[3px]"
+                style={{ background: color }}
+              />
+              {label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-end gap-3">
+        {RUNS_WEEK.map(([day, you, auto]) => (
+          <div key={day} className="flex flex-col items-center gap-2">
+            <div className="flex flex-col-reverse gap-1">
+              {Array.from({ length: auto }, (_, i) => (
+                <span
+                  key={`a${i}`}
+                  className="h-3.5 w-7 rounded-[4px]"
+                  style={{ background: BLUE }}
+                />
+              ))}
+              {Array.from({ length: you }, (_, i) => (
+                <span
+                  key={`y${i}`}
+                  className="h-3.5 w-7 rounded-[4px] bg-[#222222]/[0.12]"
+                />
+              ))}
+            </div>
+            <span className="text-[12px] font-medium leading-none text-gray-extra-light">
+              {day}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// D · How it has changed — nine months of sessions by kind, with a marker for
+// each system built or gone quiet. [month, % reusable, % automated, event]
+const DEPTH_MONTHS: [string, number, number, string?][] = [
+  ["Mar", 10, 0],
+  ["Apr", 14, 2, "built"],
+  ["May", 20, 5, "built"],
+  ["Jun", 26, 10, "built 2"],
+  ["Jul", 30, 16, "built"],
+  ["Aug", 32, 22, "built"],
+  ["Sep", 34, 27, "built"],
+  ["Oct", 35, 31, "1 quiet"],
+  ["Nov", 36, 32, "1 quiet"],
+];
+const DEPTH_KEY: [string, string][] = [
+  ["#2c42a1", "Runs on its own"],
+  ["#80aced", "Reusable setup"],
+  ["#22222220", "One-off ask"],
+];
+
+function DelegationTrend() {
+  return (
+    <div className={`${panel} flex flex-col gap-4`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {DEPTH_KEY.map(([color, label]) => (
+          <span
+            key={label}
+            className="flex items-center gap-1.5 text-[12px] leading-[1.3] text-gray-light"
+          >
+            <span
+              className="h-2.5 w-2.5 rounded-[3px]"
+              style={{ background: color }}
+            />
+            {label}
+          </span>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {DEPTH_MONTHS.map(([month, reusable, auto, event]) => (
+          <div key={month} className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex h-[140px] flex-col gap-[2px] overflow-hidden rounded-md">
+              <span
+                style={{
+                  flex: 100 - reusable - auto,
+                  background: DEPTH_KEY[2][0],
+                }}
+              />
+              <span style={{ flex: reusable, background: DEPTH_KEY[1][0] }} />
+              {auto > 0 && (
+                <span style={{ flex: auto, background: DEPTH_KEY[0][0] }} />
+              )}
+            </div>
+            <span className="text-center text-[12px] font-medium leading-none text-gray-extra-light">
+              {month}
+            </span>
+            <span
+              className={`truncate text-center text-[11px] font-semibold leading-[1.3] ${event?.includes("quiet") ? "text-[#94370c]" : "text-[#1f5340]"}`}
+            >
+              {event
+                ? event.includes("quiet")
+                  ? event
+                  : `+ ${event}`
+                : "\u00a0"}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// E · One job, before and after — the monthly product update as it runs
+// today, and as it would at a 5.
+const UPDATE_FLOWS: {
+  title: string;
+  summary: string;
+  steps: [Who, string][];
+}[] = [
+  {
+    title: "Today",
+    summary: "6 steps, 4 of them yours",
+    steps: [
+      ["you", "Pull the month's changes from Linear"],
+      ["ai", "Draft the update from your notes"],
+      ["you", "Fix the numbers and the framing"],
+      ["ai", "Reformat for Slack and Notion"],
+      ["you", "Paste it into both"],
+      ["you", "Send"],
+    ],
+  },
+  {
+    title: "At a 5",
+    summary: "5 steps, 1 of them yours",
+    steps: [
+      ["ai", "Gathers the month's changes on the 1st"],
+      ["ai", "Drafts the update"],
+      ["ai", "Checks every number against the source"],
+      ["you", "Approve, or send back with a note"],
+      ["ai", "Posts to Slack and Notion"],
+    ],
+  },
+];
+
+function DelegationBeforeAfter() {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {UPDATE_FLOWS.map((flow) => (
+        <div key={flow.title} className={`${panel} flex flex-col gap-4`}>
+          <div className="flex flex-col gap-0.5">
+            <span className={tileTitle}>
+              Monthly product update: {flow.title.toLowerCase()}
+            </span>
+            <span className={note}>{flow.summary}</span>
+          </div>
+          <ol className="relative flex flex-col gap-2.5">
+            <span
+              aria-hidden
+              className="absolute bottom-3 left-[17px] top-3 w-px bg-[#222222]/15"
+            />
+            {flow.steps.map(([who, step]) => (
+              <li key={step} className="relative flex items-center gap-3">
+                <span
+                  className={`flex h-6 w-9 shrink-0 items-center justify-center rounded-md text-[11px] font-semibold leading-none ${WHO_CHIP[who]}`}
+                >
+                  {WHO_LABEL[who]}
+                </span>
+                <span className="text-[13px] leading-[1.4] text-gray-dark">
+                  {step}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// F · What to hand off next — the work still done by hand, ranked by how
+// ready it is to delegate. [job, how often and how regular, readiness 1–4,
+// readiness in words]
+const HANDOFF_NEXT: [string, string, number, string][] = [
+  ["Monthly product update", "Monthly · same steps every time", 4, "Ready now"],
+  ["Weekly metrics review", "Weekly · same five numbers", 3, "Close"],
+  ["1:1 prep", "Weekly · varies by person", 2, "Needs a setup first"],
+  [
+    "Roadmap trade-off write-ups",
+    "Quarterly · different every time",
+    1,
+    "Keep for now",
+  ],
+];
+
+function DelegationNext() {
+  return (
+    <div className={`${panel} flex flex-col gap-4`}>
+      <ol className="flex flex-col divide-y divide-[#222222]/10 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+        {HANDOFF_NEXT.map(([job, shape, ready, word], i) => (
+          <li key={job} className="flex items-center gap-4 py-3.5">
+            <span
+              aria-hidden
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white text-[13px] font-semibold leading-none text-gray-light"
+            >
+              {i + 1}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[14px] font-semibold leading-[1.35] text-gray-dark">
+                {job}
+              </span>
+              <span className={small}>{shape}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="hidden text-[13px] font-medium leading-[1.3] text-gray-light sm:block">
+                {word}
+              </span>
+              <span className="flex gap-[3px]" aria-hidden>
+                {[1, 2, 3, 4].map((n) => (
+                  <span
+                    key={n}
+                    className="h-1.5 w-3.5 rounded-full"
+                    style={{
+                      background: n <= ready ? METER_BLUES[n - 1] : "#2222221a",
+                    }}
+                  />
+                ))}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <span className={note}>
+        Ranked by how often each job comes round and how alike each run is. The
+        more regular the work, the sooner an agent can own it.
+      </span>
+    </div>
+  );
+}
+
+const DELEGATION_VARIANTS = [
+  {
+    id: "leash",
+    label: "How long the leash is",
+    View: DelegationLeash,
+  },
+  {
+    id: "parts",
+    label: "Who does which part",
+    View: DelegationParts,
+  },
+  {
+    id: "runs",
+    label: "What ran without you",
+    View: DelegationRuns,
+  },
+  {
+    id: "trend",
+    label: "How it has changed",
+    View: DelegationTrend,
+  },
+  {
+    id: "beforeafter",
+    label: "One job, before and after",
+    View: DelegationBeforeAfter,
+  },
+  {
+    id: "next",
+    label: "What to hand off next",
+    View: DelegationNext,
+  },
+  {
+    id: "rungs",
+    label: "Rungs and systems (original)",
+    View: DelegationRungs,
+  },
+];
+
+function DelegationVisual() {
+  const [variant, setVariant] = useState("leash");
+  const { View } = DELEGATION_VARIANTS.find((v) => v.id === variant)!;
+  return (
+    <div className="relative">
+      <View />
+      {/* Temporary: the option picker, floating faintly over the panel's
+          top-right corner until it's hovered or focused. */}
+      <div className="absolute right-1.5 top-1.5 z-10 opacity-40 transition-opacity duration-150 focus-within:opacity-100 hover:opacity-100">
+        <VariantMenu
+          options={DELEGATION_VARIANTS}
+          value={variant}
+          onChange={setVariant}
+        />
       </div>
     </div>
   );
@@ -1750,65 +2224,173 @@ function JudgementVisual() {
 }
 
 // Opportunity awareness: breadth against peers. The 16 most common things product
-// people use AI for, most common first, with the share who do each. Tiles they
-// have done are filled; the rest are open slots. [use, % of peers, done?]
-const PLAYBOOK: [string, number, boolean][] = [
-  ["Draft a PRD", 91, true],
-  ["Summarize interviews", 84, true],
-  ["Prep for a meeting", 79, true],
-  ["Draft stakeholder comms", 76, true],
-  ["Analyze a metrics dip", 68, false],
-  ["Write status updates", 66, true],
-  ["Research a competitor", 61, true],
-  ["Rank a backlog", 54, false],
-  ["Synthesize support tickets", 49, false],
-  ["Build a prototype", 44, true],
-  ["Debrief a meeting", 42, true],
-  ["Prep a 1:1", 41, false],
-  ["Write interview scorecards", 37, false],
-  ["Pressure-test a strategy", 35, true],
-  ["Draft a job description", 33, false],
-  ["Build an internal tool", 12, true],
+// people use AI for, most common first. Tiles they have done are filled green
+// with a check; the rest are open slots. The share of peers orders the list
+// but isn't shown. Each also has a line on what the use is, for its tooltip.
+// [use, % of peers, done?, what it is]
+const PLAYBOOK: [string, number, boolean, string][] = [
+  [
+    "Draft a PRD",
+    91,
+    true,
+    "Turning notes, research and a rough idea into a first-draft product spec.",
+  ],
+  [
+    "Summarize interviews",
+    84,
+    true,
+    "Pulling the themes, quotes and open questions out of customer call transcripts.",
+  ],
+  [
+    "Prep for a meeting",
+    79,
+    true,
+    "Getting a brief on the people, context and decisions before you walk in.",
+  ],
+  [
+    "Draft stakeholder comms",
+    76,
+    true,
+    "Writing the update, announcement or ask that goes to leadership or other teams.",
+  ],
+  [
+    "Analyze a metrics dip",
+    68,
+    false,
+    "Asking AI to dig through the data and suggest why a number moved.",
+  ],
+  [
+    "Write status updates",
+    66,
+    true,
+    "Turning the week's tickets and notes into a progress update.",
+  ],
+  [
+    "Research a competitor",
+    61,
+    true,
+    "Gathering what a competitor shipped, charges and says about itself, in one summary.",
+  ],
+  [
+    "Rank a backlog",
+    54,
+    false,
+    "Scoring a list of requests against your goals to get a first-pass priority order.",
+  ],
+  [
+    "Synthesize support tickets",
+    49,
+    false,
+    "Grouping a pile of tickets into themes, with how often each comes up.",
+  ],
+  [
+    "Build a prototype",
+    44,
+    true,
+    "Making a clickable or working version of an idea without waiting on engineering.",
+  ],
+  [
+    "Debrief a meeting",
+    42,
+    true,
+    "Turning a recording or notes into decisions, owners and follow-ups.",
+  ],
+  [
+    "Prep a 1:1",
+    41,
+    false,
+    "Pulling together what's happened since last time and what to raise.",
+  ],
+  [
+    "Write interview scorecards",
+    37,
+    false,
+    "Drafting the questions and what good looks like for each stage of a hiring loop.",
+  ],
+  [
+    "Pressure-test a strategy",
+    35,
+    true,
+    "Having AI argue the other side, find the gaps and name what could go wrong.",
+  ],
+  [
+    "Draft a job description",
+    33,
+    false,
+    "Writing a first version of a role's scope, requirements and pitch.",
+  ],
+  [
+    "Build an internal tool",
+    12,
+    true,
+    "Building a small app or script your team uses, like a tracker or a scoring tool.",
+  ],
+];
+
+// Where a tile's tooltip sits, by column: flush to the tile's outer edge in
+// the first and last columns (two on phones, four from sm up), centred
+// otherwise, so it never runs off the panel.
+const TIP_ALIGN = [
+  "left-0",
+  "right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2",
+  "left-0 sm:left-1/2 sm:-translate-x-1/2",
+  "right-0",
 ];
 
 function OpportunityVisual() {
   return (
     <div className={panel}>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PLAYBOOK.map(([use, pct, isDone]) => (
+        {PLAYBOOK.map(([use, , isDone, about], i) => (
           <div
             key={use}
-            className={`flex min-h-[86px] flex-col justify-between gap-2 rounded-xl p-3.5 ${
+            tabIndex={0}
+            className={`group relative flex cursor-default flex-col items-start gap-2.5 rounded-xl p-3.5 outline-none hover:z-10 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-dark ${
               isDone
-                ? "bg-[#d2e0f8] text-[#2c42a1]"
-                : "border border-dashed border-[#222222]/25 bg-white text-gray-light"
+                ? "bg-white text-gray-dark shadow-[0px_1px_2px_rgba(16,24,40,0.06)]"
+                : "border border-dashed border-[#222222]/25 bg-[#222222]/5 text-gray-light"
             }`}
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-[13px] font-semibold leading-[1.35]">
-                {use}
-              </span>
-              {isDone && (
+            {/* Done: a white check in a green circle. Not yet: the same
+                circle, empty, so the titles line up across the row. */}
+            {isDone ? (
+              <span
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white"
+                style={{ background: GREEN }}
+              >
                 <svg
-                  width="14"
-                  height="14"
+                  width="11"
+                  height="11"
                   viewBox="0 0 14 14"
                   fill="none"
                   aria-hidden
-                  className="mt-0.5 shrink-0"
                 >
                   <path
-                    d="M2 7.5l3.2 3L12 3.5"
+                    d="M2.5 7.5l3 2.8L11.5 4"
                     stroke="currentColor"
-                    strokeWidth="1.5"
+                    strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </svg>
-              )}
-            </div>
-            <span className="text-[12px] leading-[1.5] opacity-80">
-              {pct}% of peers
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                className="h-5 w-5 shrink-0 rounded-full border border-dashed border-[#222222]/30"
+              />
+            )}
+            <span
+              className={`text-[13px] leading-[1.35] ${isDone ? "font-semibold" : "font-medium"}`}
+            >
+              {use}
+            </span>
+            {/* What this use is, on hover or keyboard focus. */}
+            <span
+              role="tooltip"
+              className={`pointer-events-none invisible absolute bottom-full z-10 mb-2 w-[220px] rounded-lg bg-gray-dark px-3 py-2 text-[12px] font-normal leading-[1.45] text-white opacity-0 shadow-[0px_8px_16px_-4px_rgba(16,24,40,0.2)] transition-[opacity,visibility] duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100 ${TIP_ALIGN[i % 4]}`}
+            >
+              {about}
             </span>
           </div>
         ))}
