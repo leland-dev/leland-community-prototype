@@ -3669,7 +3669,615 @@ function PlanNextLater({ items }: { items: Item[] }) {
   );
 }
 
-const PLAN_VARIANTS = [
+// ── Use-case layouts for the builds section ─────────────────────────────────
+// No thumbnails: each build is framed as an application picked for this
+// person, tied to something their results said, with a handful of top picks
+// set apart from a longer list of others. Sample data: the picks, reasons,
+// levels and hours are made up, written to agree with the work map above.
+type UseCase = {
+  item: Item;
+  area: string;
+  why: string;
+  level: number;
+  hours: string;
+};
+
+// What the results said, and the builds that answer it. The first build in
+// each group is its top pick. [title, level, hours a week it could give back]
+const USE_CASE_GROUPS: {
+  area: string;
+  told: string;
+  why: string;
+  picks: [string, number, string][];
+}[] = [
+  {
+    area: "Prioritization and roadmap",
+    told: "You spend a lot of time on prioritization, and AI has barely touched it.",
+    why: "Prioritization takes a lot of your time, and AI has barely touched it.",
+    picks: [
+      ["Create an agent that helps you think through decisions", 3, "3 hrs"],
+      ["Build an agent that finds where work gets stuck", 4, "1 hr"],
+    ],
+  },
+  {
+    area: "Data analysis and metrics",
+    told: "Your weekly metrics review hasn't used AI at all.",
+    why: "Your weekly metrics review hasn't used AI at all.",
+    picks: [
+      ["Automate your recurring reports", 3, "2 hrs"],
+      ["Automate your A/B test readouts", 3, "1 hr"],
+    ],
+  },
+  {
+    area: "Customer interviews",
+    told: "You use AI on interview transcripts, but one call at a time.",
+    why: "You use AI on transcripts, but one call at a time and with customer details left in.",
+    picks: [
+      ["Build a customer interview analyzer", 3, "2 hrs"],
+      ["Automate the user interview process", 4, "1 hr"],
+      ["Build a feedback theme tracker", 4, "1 hr"],
+    ],
+  },
+  {
+    area: "Status updates",
+    told: "Status updates still take the hours you said you wanted back.",
+    why: "Status updates still take the hours you said you wanted back.",
+    picks: [
+      ["Design your AI chief of staff", 5, "2 hrs"],
+      ["Build a 1:1 prep assistant", 3, "1 hr"],
+    ],
+  },
+];
+
+// Further builds that fit the role, without a specific finding behind them.
+const USE_CASE_OTHERS: [string, number, string, string][] = [
+  ["Build a one-page launch page for a new feature", 3, "1 hr", "Launches"],
+  ["Automate support ticket triage", 4, "1 hr", "Support"],
+  ["Automate interview debrief summaries", 4, "30 min", "Hiring"],
+  ["Create interview scorecards for every role", 4, "30 min", "Hiring"],
+  ["Build a new hire onboarding assistant", 5, "30 min", "Onboarding"],
+];
+
+const USE_CASES = (() => {
+  const make = (
+    [title, level, hours]: [string, number, string],
+    area: string,
+    why: string,
+  ): UseCase[] => {
+    const item = ITEMS.find((it) => it.title === title);
+    return item ? [{ item, area, why, level, hours }] : [];
+  };
+  const groups = USE_CASE_GROUPS.map((g) => ({
+    ...g,
+    cases: g.picks.flatMap((p) => make(p, g.area, g.why)),
+  })).filter((g) => g.cases.length > 0);
+  // One top pick per finding, for the three findings that matter most.
+  const top = groups.slice(0, 3).map((g) => g.cases[0]);
+  const others = [
+    ...groups.flatMap((g) => g.cases).filter((c) => !top.includes(c)),
+    ...USE_CASE_OTHERS.flatMap(([title, level, hours, area]) =>
+      make([title, level, hours], area, ""),
+    ),
+  ];
+  return { groups, top, others };
+})();
+
+const useCaseSub = "-mt-4 mb-2 text-[15px] leading-[1.45] text-gray-light";
+const useCaseLabel =
+  "text-[14px] font-medium leading-[1.45] text-gray-extra-light";
+const areaChip =
+  "self-start rounded-full bg-[#e2ecfb] px-2.5 py-1 text-[12px] font-medium leading-[1.3] text-[#2c42a1]";
+
+// 1 · Top picks — three cards, each led by the finding behind it, then
+// everything else as a quiet two-column list. No program tie-in.
+function UseCasesTopPicks(_props: { items: Item[] }) {
+  const { top, others } = USE_CASES;
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        <p className={useCaseSub}>
+          Three applications we'd build first, based on what you told us about
+          your work.
+        </p>
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {top.map((c) => (
+            <li
+              key={c.item.title}
+              className="flex flex-col gap-4 rounded-2xl border border-gray-stroke p-5"
+            >
+              <span className={areaChip}>{c.area}</span>
+              <div className="flex flex-col gap-1.5">
+                <span className="font-serif text-[22px] font-medium leading-[1.2] text-gray-dark">
+                  {c.item.title}
+                </span>
+                <span className="text-[14px] leading-[1.45] text-gray-light">
+                  {c.item.description}
+                </span>
+              </div>
+              <div className="mt-auto flex flex-col gap-1 border-t border-gray-stroke pt-4">
+                <span className={eyebrow}>Why we picked it</span>
+                <span className="text-[13px] leading-[1.45] text-gray-dark">
+                  {c.why}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col gap-2 rounded-2xl bg-gray-hover p-5">
+        <span className={useCaseLabel}>More that fit your work</span>
+        <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+          {others.map((c) => (
+            <li
+              key={c.item.title}
+              className="flex items-baseline justify-between gap-4 border-b border-[#222222]/[0.07] py-2.5"
+            >
+              <span className="min-w-0 text-[14px] font-medium leading-[1.35] text-gray-dark">
+                {c.item.title}
+              </span>
+              <span className="shrink-0 text-[13px] leading-[1.35] text-gray-extra-light">
+                {c.area}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// 2 · From your answers — four layouts of one idea: each thing the results
+// said, paired with the builds that answer it. The builds with no finding
+// behind them are left out.
+const answersSub = "Each of these comes from something in your results.";
+
+// 2a · Rows — the finding as a large statement on the left; on the right
+// the builds suggested for it, as checkbox rows like the to-do list.
+function AnswersRows(_props: { items: Item[] }) {
+  const { groups } = USE_CASES;
+  return (
+    <div className="flex flex-col">
+      <ul className="flex flex-col divide-y divide-gray-stroke border-t border-gray-stroke [&>li:last-child]:pb-0">
+        {groups.map((g) => (
+          <li
+            key={g.area}
+            className="grid grid-cols-1 gap-x-12 gap-y-5 py-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)]"
+          >
+            <span className="font-serif text-[26px] font-medium leading-[1.25] text-gray-dark">
+              {g.told}
+            </span>
+            <ul className="flex flex-col divide-y divide-gray-stroke [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+              {g.cases.map((c) => (
+                <li
+                  key={c.item.title}
+                  className="flex items-start gap-3.5 py-3.5"
+                >
+                  <span
+                    aria-hidden
+                    className="mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] border-[#c4c4c4]"
+                  />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+                      {c.item.title}
+                    </span>
+                    <span className="text-[14px] leading-[1.45] text-gray-light">
+                      {c.item.description}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// 2b · Cards — one card per finding, two across: the finding on top, its
+// builds under a hairline with the top pick spelled out.
+function AnswersCards(_props: { items: Item[] }) {
+  const { groups } = USE_CASES;
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        <p className={useCaseSub}>{answersSub}</p>
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {groups.map((g) => {
+            const [first, ...more] = g.cases;
+            return (
+              <li
+                key={g.area}
+                className="flex flex-col gap-5 rounded-2xl border border-gray-stroke p-6"
+              >
+                <div className="flex flex-col gap-2.5">
+                  <span className={areaChip}>{g.area}</span>
+                  <span className="font-serif text-[20px] font-medium leading-[1.3] text-gray-dark">
+                    {g.told}
+                  </span>
+                </div>
+                <div className="mt-auto flex flex-col gap-3 border-t border-gray-stroke pt-5">
+                  <span className={eyebrow}>What we'd build</span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+                      {first.item.title}
+                    </span>
+                    <span className="text-[14px] leading-[1.45] text-gray-light">
+                      {first.item.description}
+                    </span>
+                  </div>
+                  {more.map((c) => (
+                    <span
+                      key={c.item.title}
+                      className="text-[14px] font-medium leading-[1.35] text-gray-light"
+                    >
+                      {c.item.title}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// 2c · Pick a finding — the findings are a list on the left; choosing one
+// shows its builds in the panel on the right.
+function AnswersTabs(_props: { items: Item[] }) {
+  const { groups } = USE_CASES;
+  const [active, setActive] = useState(0);
+  const g = groups[Math.min(active, groups.length - 1)];
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        <p className={useCaseSub}>
+          {answersSub} Pick one to see what we'd build for it.
+        </p>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)]">
+          <div
+            role="tablist"
+            aria-orientation="vertical"
+            className="flex flex-col gap-1"
+          >
+            {groups.map((x, i) => (
+              <button
+                key={x.area}
+                type="button"
+                role="tab"
+                aria-selected={i === active}
+                onClick={() => setActive(i)}
+                className={`flex cursor-pointer flex-col gap-1 rounded-xl px-4 py-3.5 text-left transition-colors duration-150 ${
+                  i === active ? "bg-gray-hover" : "hover:bg-gray-hover/60"
+                }`}
+              >
+                <span
+                  className={`text-[12px] font-semibold leading-[1.5] ${i === active ? "text-[#2c42a1]" : "text-[#767676]"}`}
+                >
+                  {x.area}
+                </span>
+                <span
+                  className={`text-[15px] font-medium leading-[1.4] ${i === active ? "text-gray-dark" : "text-gray-light"}`}
+                >
+                  {x.told}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            className="flex flex-col gap-5 rounded-2xl border border-gray-stroke p-6"
+          >
+            <span className={eyebrow}>What we'd build</span>
+            <ul className="flex flex-col gap-5">
+              {g.cases.map((c, i) => (
+                <li key={c.item.title} className="flex flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span
+                      className={
+                        i === 0
+                          ? "font-serif text-[22px] font-medium leading-[1.2] text-gray-dark"
+                          : "text-[15px] font-semibold leading-[1.35] text-gray-dark"
+                      }
+                    >
+                      {c.item.title}
+                    </span>
+                  </span>
+                  <span className="text-[14px] leading-[1.45] text-gray-light">
+                    {c.item.description}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 2d · Quotes — one column. Each finding is a pull quote on a blue rule,
+// with its builds set side by side underneath.
+function AnswersQuotes(_props: { items: Item[] }) {
+  const { groups } = USE_CASES;
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-9">
+        <p className={useCaseSub}>{answersSub}</p>
+        {groups.map((g) => (
+          <div
+            key={g.area}
+            className="flex flex-col gap-5 border-l-2 border-[#2c42a1] pl-5 sm:pl-6"
+          >
+            <div className="flex flex-col gap-1.5">
+              <span className={eyebrow}>{g.area}</span>
+              <span className="font-serif text-[22px] font-medium leading-[1.3] text-gray-dark">
+                {g.told}
+              </span>
+            </div>
+            <ul className="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-3">
+              {g.cases.map((c) => (
+                <li key={c.item.title} className="flex flex-col gap-1">
+                  <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+                    {c.item.title}
+                  </span>
+                  <span className="text-[13px] leading-[1.45] text-gray-light">
+                    {c.item.description}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// 2e · To-do list — the simplest version: one list of unticked boxes, one
+// per build with a finding behind it, with its reason on the line below.
+function AnswersTodo(_props: { items: Item[] }) {
+  const picked = USE_CASES.groups.flatMap((g) => g.cases);
+  const box =
+    "mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] border-[#c4c4c4]";
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col">
+        <ul className="flex flex-col divide-y divide-gray-stroke border-t border-gray-stroke [&>li:last-child]:pb-0">
+          {picked.map((c) => (
+            <li key={c.item.title} className="flex items-start gap-3.5 py-3.5">
+              <span aria-hidden className={box} />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+                  {c.item.title}
+                </span>
+                <span className="text-[14px] leading-[1.45] text-gray-light">
+                  {c.why}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// 2f · To-do list, with icons — the same list, each row led by an icon for
+// the kind of work the build helps with, in place of the checkbox.
+const AREA_ICON: Record<string, string> = {
+  "Prioritization and roadmap": directionIcon,
+  "Data analysis and metrics": metricsIcon,
+  "Customer interviews": usersIcon,
+  "Status updates": writeIcon,
+};
+
+function AnswersTodoIcons(_props: { items: Item[] }) {
+  const picked = USE_CASES.groups.flatMap((g) => g.cases);
+  return (
+    <ul className="flex flex-col divide-y divide-gray-stroke border-t border-gray-stroke [&>li:last-child]:pb-0">
+      {picked.map((c) => (
+        <li key={c.item.title} className="flex items-start gap-3.5 py-3.5">
+          <InlineIcon
+            svg={AREA_ICON[c.area] ?? lightBulbIcon}
+            className="mt-0.5 h-5 w-5 shrink-0 text-gray-dark"
+          />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+              {c.item.title}
+            </span>
+            <span className="text-[14px] leading-[1.45] text-gray-light">
+              {c.why}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// 3 · In your program — the same picks, tied to the level each is built in.
+// The first level's top picks lead; the rest sit in a column per level.
+function UseCasesInProgram(_props: { items: Item[] }) {
+  const { top, others } = USE_CASES;
+  const levels = PLAN_LEVELS.filter((l) => l.n >= START_LEVEL).map((l) => ({
+    level: l,
+    cases: others.filter((c) => c.level === l.n),
+  }));
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col">
+        <p className={useCaseSub}>
+          Picked from your results. These three come first, and the rest follow
+          as you move through the levels.
+        </p>
+        <ul className="mt-3 flex flex-col divide-y divide-gray-stroke border-y border-gray-stroke">
+          {top.map((c) => (
+            <li
+              key={c.item.title}
+              className="flex flex-col gap-x-8 gap-y-2 py-5 sm:flex-row sm:items-start"
+            >
+              <span className="flex h-7 shrink-0 items-center self-start rounded-md bg-gray-hover px-2.5 text-[13px] font-semibold tabular-nums leading-none text-gray-light">
+                Level {c.level}
+              </span>
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="font-serif text-[22px] font-medium leading-[1.2] text-gray-dark">
+                  {c.item.title}
+                </span>
+                <span className="text-[14px] leading-[1.45] text-gray-light">
+                  {c.why}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col gap-5 rounded-2xl bg-gray-hover p-5">
+        <span className={useCaseLabel}>Later in the program</span>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+          {levels.map(({ level, cases }) => (
+            <div key={level.n} className="flex flex-col gap-3">
+              <span className="text-[14px] font-semibold leading-[1.35] text-gray-dark">
+                {level.n === START_LEVEL ? "Also in " : ""}Level {level.n}
+              </span>
+              <ul className="flex flex-col gap-2.5">
+                {cases.map((c) => (
+                  <li
+                    key={c.item.title}
+                    className="text-[14px] font-medium leading-[1.35] text-gray-light"
+                  >
+                    {c.item.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 4 · Ranked — one list ordered by the time each could give back. The top
+// three get a large numeral, the reason and the estimate; the rest are rows.
+function UseCasesRanked(_props: { items: Item[] }) {
+  const { top, others } = USE_CASES;
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col">
+        <p className={useCaseSub}>
+          Ranked by how much of your week each one could give back, from what
+          you told us.
+        </p>
+        <ol className="mt-3 flex flex-col divide-y divide-gray-stroke border-y border-gray-stroke">
+          {top.map((c, i) => (
+            <li key={c.item.title} className="flex items-start gap-5 py-5">
+              <span className="w-8 shrink-0 font-serif text-[40px] font-medium leading-none text-[#2c42a1]">
+                {i + 1}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-[17px] font-semibold leading-[1.3] text-gray-dark">
+                  {c.item.title}
+                </span>
+                <span className="text-[14px] leading-[1.45] text-gray-light">
+                  {c.why}
+                </span>
+              </div>
+              <div className="flex shrink-0 flex-col items-end">
+                <span className="text-[17px] font-semibold leading-[1.3] text-gray-dark">
+                  {c.hours}
+                </span>
+                <span className="text-[12px] leading-[1.45] text-gray-extra-light">
+                  back a week
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <ol className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
+        {others.map((c, i) => (
+          <li key={c.item.title} className="flex items-baseline gap-3">
+            <span className="w-5 shrink-0 text-[13px] font-medium tabular-nums leading-[1.35] text-gray-extra-light">
+              {i + top.length + 1}
+            </span>
+            <span className="min-w-0 flex-1 text-[14px] font-medium leading-[1.35] text-gray-light">
+              {c.item.title}
+            </span>
+            <span className="shrink-0 text-[13px] leading-[1.35] text-gray-extra-light">
+              {c.hours}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const DEFAULT_BUILDS_TITLE = "What you'll walk away with";
+
+const PLAN_VARIANTS: {
+  id: string;
+  label: string;
+  title?: string;
+  View: (props: { items: Item[] }) => ReactNode;
+}[] = [
+  {
+    id: "answerstodo",
+    label: "From your answers: to-do list",
+    title: "What to build, based on what you told us",
+    View: AnswersTodo,
+  },
+  {
+    id: "answerstodoicons",
+    label: "From your answers: to-do list (icons)",
+    title: "What to build, based on what you told us",
+    View: AnswersTodoIcons,
+  },
+  {
+    id: "answersrows",
+    label: "From your answers: rows",
+    title: "What to build, based on what you told us",
+    View: AnswersRows,
+  },
+  {
+    id: "answerscards",
+    label: "From your answers: cards",
+    title: "What to build, based on what you told us",
+    View: AnswersCards,
+  },
+  {
+    id: "answerstabs",
+    label: "From your answers: pick a finding",
+    title: "What to build, based on what you told us",
+    View: AnswersTabs,
+  },
+  {
+    id: "answersquotes",
+    label: "From your answers: quotes",
+    title: "What to build, based on what you told us",
+    View: AnswersQuotes,
+  },
+  {
+    id: "toppicks",
+    label: "Top picks",
+    title: "Where AI could do the most for you",
+    View: UseCasesTopPicks,
+  },
+  {
+    id: "inprogram",
+    label: "In your program",
+    title: "What you'll build in the program",
+    View: UseCasesInProgram,
+  },
+  {
+    id: "ranked",
+    label: "Ranked",
+    title: "Your top AI use cases",
+    View: UseCasesRanked,
+  },
   { id: "nextlater", label: "Next + later", View: PlanNextLater },
   { id: "timeline", label: "Timeline", View: PlanTimeline },
   {
@@ -3684,8 +4292,8 @@ const PLAN_VARIANTS = [
 ];
 
 function Builds({ items }: { items: Item[] }) {
-  const [variant, setVariant] = useState("nextlater");
-  const { View } = PLAN_VARIANTS.find((v) => v.id === variant)!;
+  const [variant, setVariant] = useState("answersrows");
+  const { View, title } = PLAN_VARIANTS.find((v) => v.id === variant)!;
   // The plan layouts lead with the first build, so builds with a picture go
   // first; the cards keep the library's order.
   const ordered = useMemo(
@@ -3701,7 +4309,7 @@ function Builds({ items }: { items: Item[] }) {
       <div
         className={`flex items-start justify-between gap-4 ${variant === "cards" ? "mb-3" : ""}`}
       >
-        <h3 className={cardTitle}>What you'll walk away with</h3>
+        <h3 className={cardTitle}>{title ?? DEFAULT_BUILDS_TITLE}</h3>
         {/* Temporary: the layout picker, tucked behind a three-dot menu. */}
         <VariantMenu
           options={PLAN_VARIANTS}
