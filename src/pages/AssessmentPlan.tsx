@@ -29,6 +29,7 @@ import usersIcon from "../assets/icons/users.svg?raw";
 import lightBulbIcon from "../assets/icons/light-bulb.svg?raw";
 import chevronDownIcon from "../assets/icons/chevron-down.svg?raw";
 import dotsIcon from "../assets/icons/dots-horizontal.svg?raw";
+import arrowHandIcon from "../assets/icons/arrow-hand.svg?raw";
 import verizonLogo from "../assets/org-logos/verizon.svg";
 import {
   ContentCard,
@@ -300,39 +301,48 @@ export function TopBar({
   actions?: ReactNode;
 }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto max-w-[1240px] px-4 pt-4 sm:px-6">
-      <div className="pointer-events-auto relative flex h-[54px] w-full items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 pl-5 pr-1.5 shadow-[0_2px_12px_rgba(16,24,40,0.06)] backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <LelandMark className="h-[22px] w-[22px] text-gray-dark" />
-          <span className="text-black/30">×</span>
-          <img src={verizonLogo} alt="Verizon" className="h-[18px] w-auto" />
-        </div>
-        {/* Optional centre slot — the admin view puts its tabs here. */}
-        {children && (
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            {children}
+    <>
+      {/* A fade in the page's beige behind the pill: solid down to the pill's
+          bottom edge, then clearing, so content scrolling up disappears
+          before it reaches the bar instead of showing above and around it. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[104px] bg-gradient-to-b from-[#F9F8F3] from-[62%] to-[#F9F8F3]/0"
+      />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-30 mx-auto max-w-[1240px] px-4 pt-4 sm:px-6">
+        <div className="pointer-events-auto relative flex h-[54px] w-full items-center justify-between gap-4 rounded-full border border-black/5 bg-white/90 pl-5 pr-1.5 shadow-[0_2px_12px_rgba(16,24,40,0.06)] backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <LelandMark className="h-[22px] w-[22px] text-gray-dark" />
+            <span className="text-black/30">×</span>
+            <img src={verizonLogo} alt="Verizon" className="h-[18px] w-auto" />
           </div>
-        )}
-        <div className="flex items-center gap-2">
-          {actions ?? (
-            <>
-              <Button size="md" variant="outline" iconOnly aria-label="Share">
-                <InlineIcon svg={shareIcon} className="h-[17px] w-[17px]" />
-              </Button>
-              <Button
-                size="md"
-                variant="outline"
-                rounded="rounded-full"
-                className="font-semibold"
-              >
-                <InlineIcon svg={downloadIcon} className="h-4 w-4" />
-                Download
-              </Button>
-            </>
+          {/* Optional centre slot — the admin view puts its tabs here. */}
+          {children && (
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              {children}
+            </div>
           )}
+          <div className="flex items-center gap-2">
+            {actions ?? (
+              <>
+                <Button size="md" variant="outline" iconOnly aria-label="Share">
+                  <InlineIcon svg={shareIcon} className="h-[17px] w-[17px]" />
+                </Button>
+                <Button
+                  size="md"
+                  variant="outline"
+                  rounded="rounded-full"
+                  className="font-semibold"
+                >
+                  <InlineIcon svg={downloadIcon} className="h-4 w-4" />
+                  Download
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -1099,47 +1109,169 @@ function Noticed() {
 // ── Your work map ───────────────────────────────────────────────────────────
 // A 2×2 of the person's recurring work: AI use today (x) against how much AI
 // could change the outcome (y). The top-left quadrant — low use, high impact —
-// is where the opportunities are, so it gets the tag and the blue pills.
+// is where the opportunities are, so the whole quadrant is washed blue, named
+// by a handwritten note, and its pills are the only solid-blue things on the map.
 type PillKind = "neutral" | "opportunity";
 const PILL: Record<PillKind, string> = {
   neutral: "border border-gray-stroke bg-white text-gray-dark",
-  opportunity: "bg-[#e2ecfb] text-[#2c42a1]",
+  opportunity:
+    "bg-[#2c42a1] text-white shadow-[0px_4px_10px_-2px_rgba(44,66,161,0.35)]",
 };
 
-const WORK_ITEMS: {
+// Each item also carries what its hover card says: where it sits on each
+// axis in words, and what we saw. Sample data,
+// written to agree with the scores and suggestions further down the page.
+type WorkItem = {
   text: string;
   left: string;
   top: string;
   kind: PillKind;
-}[] = [
+  use: [label: string, level: number]; // level is 1–4, for the meter
+  impact: [label: string, level: number];
+  saw: string;
+};
+
+const WORK_ITEMS: WorkItem[] = [
   {
     text: "Prototyping and building",
     left: "82%",
     top: "24%",
     kind: "neutral",
+    use: ["Daily", 4],
+    impact: ["High", 4],
+    saw: "Rebuilt around AI. Your prototypes are doing work that used to take other people.",
   },
-  { text: "PRDs and specs", left: "62%", top: "34%", kind: "neutral" },
+  {
+    text: "PRDs and specs",
+    left: "62%",
+    top: "34%",
+    kind: "neutral",
+    use: ["Regular", 3],
+    impact: ["High", 3],
+    saw: "AI drafts most of them, but drafts often go out on a first pass.",
+  },
   {
     text: "Prioritization and roadmap",
     left: "19%",
     top: "30%",
     kind: "opportunity",
+    use: ["Rare", 1],
+    impact: ["High", 4],
+    saw: "You spend a lot of time here, and AI has barely touched it.",
   },
   {
     text: "Data analysis and metrics",
     left: "33%",
     top: "42%",
     kind: "opportunity",
+    use: ["Light", 2],
+    impact: ["High", 3],
+    saw: "Analytics use is light, and your weekly metrics review hasn't used AI at all.",
   },
   {
     text: "Customer interview follow-up",
     left: "26%",
     top: "62%",
     kind: "neutral",
+    use: ["Light", 2],
+    impact: ["Medium", 2],
+    saw: "You use AI on transcripts, but customer details go in unstripped.",
   },
-  { text: "Email and messages", left: "18%", top: "84%", kind: "neutral" },
-  { text: "Status updates", left: "72%", top: "70%", kind: "neutral" },
+  {
+    text: "Email and messages",
+    left: "18%",
+    top: "84%",
+    kind: "neutral",
+    use: ["Rare", 1],
+    impact: ["Low", 1],
+    saw: "Little AI use here, and little to gain from adding more.",
+  },
+  {
+    text: "Status updates",
+    left: "72%",
+    top: "70%",
+    kind: "neutral",
+    use: ["Regular", 3],
+    impact: ["Low", 2],
+    saw: "AI helps with each one, but they still take the hours you said you wanted back.",
+  },
 ];
+
+// A four-step meter for the hover card. Filled steps run light to dark, ending
+// on the blue of the opportunity pills.
+const METER_BLUES = ["#a9b9ec", "#8094dc", "#566bc0", "#2c42a1"];
+function WorkMeter({
+  label,
+  value,
+}: {
+  label: string;
+  value: [string, number];
+}) {
+  return (
+    <div className="flex flex-1 flex-col gap-1.5">
+      <span className="text-[12px] font-medium leading-[1.3] text-gray-extra-light">
+        {label}
+      </span>
+      <div className="flex items-center gap-2">
+        <span className="flex gap-[3px]" aria-hidden>
+          {[1, 2, 3, 4].map((n) => (
+            <span
+              key={n}
+              className="h-1.5 w-3.5 rounded-full"
+              style={{
+                background: n <= value[1] ? METER_BLUES[n - 1] : "#2222221a",
+              }}
+            />
+          ))}
+        </span>
+        <span className="text-[13px] font-semibold leading-[1.3] text-gray-dark">
+          {value[0]}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// One piece of work on the map: its pill, and a card that opens on hover or
+// keyboard focus. The card opens away from the nearest edges so it stays
+// inside the chart.
+function WorkPill({ item }: { item: WorkItem }) {
+  const x = parseFloat(item.left);
+  const y = parseFloat(item.top);
+  const side =
+    x < 30 ? "left-0" : x > 70 ? "right-0" : "left-1/2 -translate-x-1/2";
+  const edge = y < 45 ? "top-full pt-2" : "bottom-full pb-2";
+  return (
+    <span
+      tabIndex={0}
+      className="group absolute z-[1] -translate-x-1/2 -translate-y-1/2 cursor-default outline-none hover:z-20 focus-visible:z-20"
+      style={{ left: item.left, top: item.top }}
+    >
+      <span
+        className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold leading-[1.45] transition-transform duration-200 group-hover:scale-[1.04] group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-gray-dark ${PILL[item.kind]}`}
+      >
+        {item.text}
+      </span>
+      <span
+        role="tooltip"
+        className={`pointer-events-none invisible absolute w-[280px] opacity-0 transition-[opacity,visibility] duration-150 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100 ${side} ${edge}`}
+      >
+        <span className="flex flex-col gap-3 whitespace-normal rounded-xl border border-gray-stroke bg-white p-4 text-left shadow-[0px_12px_24px_-6px_rgba(16,24,40,0.16),0px_2px_6px_rgba(16,24,40,0.06)]">
+          <span className="text-[14px] font-semibold leading-[1.3] text-gray-dark">
+            {item.text}
+          </span>
+          <span className="flex gap-4">
+            <WorkMeter label="Your AI usage" value={item.use} />
+            <WorkMeter label="Potential impact" value={item.impact} />
+          </span>
+          <span className="text-[13px] leading-[1.45] text-gray-light">
+            {item.saw}
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}
 
 const AXIS_COLOR = "#a3a3a3";
 
@@ -1172,20 +1304,121 @@ function AxisArrow({
   );
 }
 
+// Temporary: a three-dot menu for switching between design options of a
+// section, so the picker stays out of sight until it's wanted.
+function VariantMenu({
+  options,
+  value,
+  onChange,
+}: {
+  options: { id: string; label: string }[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <Button
+        size="md"
+        variant="ghost"
+        iconOnly
+        aria-label="Choose a layout"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <InlineIcon svg={dotsIcon} className="h-5 w-5" />
+      </Button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-2 flex w-56 flex-col rounded-2xl border border-gray-stroke bg-white p-2 shadow-lg"
+        >
+          {options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={o.id === value}
+              onClick={() => {
+                onChange(o.id);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[14px] font-medium leading-[1.2] transition-colors hover:bg-gray-hover ${
+                o.id === value ? "text-gray-dark" : "text-gray-light"
+              }`}
+            >
+              {o.label}
+              {o.id === value && (
+                <span
+                  aria-hidden
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-gray-dark"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const WORK_MAP_VARIANTS = [
+  { id: "note", label: "Handwritten note" },
+  { id: "legend", label: "Legend" },
+];
+
 function WorkMap() {
+  const [variant, setVariant] = useState("legend");
+  const legend = variant === "legend";
   const axis = "absolute text-[12px] font-medium leading-[1.5] text-[#767676]";
   return (
     <section id="work" className={card}>
-      <div className="flex flex-col gap-2">
-        <h2 className={cardTitle}>Your work, and where AI shows up</h2>
-        <p className={sub}>
-          The recurring work in your role, plotted by how much you use AI today
-          against how much we think AI could change the outcome.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h2 className={cardTitle}>Your work, and where AI shows up</h2>
+          <p className={sub}>
+            The recurring work in your role, plotted by how much you use AI
+            today against how much we think AI could change the outcome.
+          </p>
+        </div>
+        {/* Temporary: switch between the two ways of naming the quadrant. */}
+        <VariantMenu
+          options={WORK_MAP_VARIANTS}
+          value={variant}
+          onChange={setVariant}
+        />
       </div>
 
       <div className="flex flex-col gap-4">
-        <div className="relative h-[420px]">
+        {/* Option B: the quadrant's name as a legend above the chart, keyed
+            to the blue pills with a dot. */}
+        {legend && (
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#2c42a1]"
+            />
+            <span className="text-[13px] font-medium leading-[1.5] text-gray-light">
+              Your biggest opportunities
+            </span>
+          </div>
+        )}
+        <div className={`relative h-[420px] ${legend ? "" : "mt-9"}`}>
           {/* Dot grid — fades out toward the edges */}
           <div
             className="absolute inset-0"
@@ -1200,10 +1433,28 @@ function WorkMap() {
                 "radial-gradient(ellipse at center, black 55%, transparent 100%)",
             }}
           />
-          {/* Opportunity quadrant label */}
-          <span className="absolute left-0 top-0 rounded-md bg-[#2c42a1] px-2 py-0.5 text-[12px] font-semibold leading-[1.5] text-white">
-            Your biggest opportunities
-          </span>
+          {/* The opportunity quadrant: the whole top-left quarter is washed
+              blue, flush to both axes. */}
+          <div
+            aria-hidden
+            className="absolute bottom-1/2 left-0 right-1/2 top-0 rounded-tl-2xl bg-[#e2ecfb]/70"
+          />
+          {/* Option A: its name, as a handwritten note above the graph, with a
+              hand-drawn arrow that runs down into the quadrant. */}
+          {!legend && (
+            <div className="pointer-events-none absolute bottom-full left-1 z-10 mb-5 text-[#2c42a1]">
+              <span
+                className="block -rotate-2 whitespace-nowrap text-[24px] font-semibold leading-[1.2]"
+                style={{ fontFamily: "'Caveat', 'Bradley Hand', cursive" }}
+              >
+                Your biggest opportunities
+              </span>
+              <InlineIcon
+                svg={arrowHandIcon}
+                className="absolute left-full top-[45%] ml-1.5 h-[26.5px] w-[35.5px]"
+              />
+            </div>
+          )}
 
           {/* Axes, with an arrow at each end */}
           <div
@@ -1235,32 +1486,15 @@ function WorkMap() {
             Low impact
           </span>
           <span className={`${axis} left-0 top-[calc(50%+8px)]`}>
-            Low AI use
+            Your AI usage
           </span>
           <span className={`${axis} right-0 top-[calc(50%+8px)]`}>
-            High AI use
+            Your AI usage
           </span>
 
           {WORK_ITEMS.map((w) => (
-            <span
-              key={w.text}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold leading-[1.45] ${PILL[w.kind]}`}
-              style={{ left: w.left, top: w.top }}
-            >
-              {w.text}
-            </span>
+            <WorkPill key={w.text} item={w} />
           ))}
-        </div>
-
-        <div className="flex flex-col gap-1.5 rounded-2xl bg-gray-hover p-6">
-          <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
-            You spend a lot of time on prioritization and roadmap work, but your
-            AI use there is low.
-          </span>
-          <span className={small}>
-            That's probably your biggest opportunity. Data analysis is the
-            second one. Both show up in your plan below.
-          </span>
         </div>
       </div>
       <CardFooter>
@@ -2207,16 +2441,16 @@ type Lesson = PlanLevel["sessions"][number];
 // Lessons as a numbered list, one per row: the number in a small gray box and
 // the title beside it. Titles only; the line about each lesson stays with the
 // cards layout.
-function LessonList({ lessons }: { lessons: Lesson[] }) {
+function LessonList({ level, lessons }: { level: number; lessons: Lesson[] }) {
   return (
     <ol className="flex flex-col gap-2.5">
       {lessons.map((s, i) => (
         <li key={s.title} className="flex items-center gap-3">
           <span
             aria-hidden
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gray-hover text-[13px] font-semibold leading-none text-gray-extra-light"
+            className="flex h-7 w-10 shrink-0 items-center justify-center rounded-md bg-gray-hover text-[13px] tabular-nums font-semibold leading-none text-gray-extra-light"
           >
-            {i + 1}
+            {level}.{i + 1}
           </span>
           <span className="min-w-0 text-[15px] font-medium leading-[1.35] text-gray-light">
             {s.title}
@@ -2363,7 +2597,7 @@ function PlanStop({ level, last }: { level: PlanLevel; last: boolean }) {
           <div className="min-h-0 overflow-hidden">
             <div className="flex flex-col gap-4 pt-6">
               {LESSON_LAYOUT === "list" ? (
-                <LessonList lessons={level.sessions} />
+                <LessonList level={level.n} lessons={level.sessions} />
               ) : (
                 <>
                   <span className={tileTitle}>
@@ -2869,21 +3103,6 @@ const PLAN_VARIANTS = [
 
 function Builds({ items }: { items: Item[] }) {
   const [variant, setVariant] = useState("nextlater");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const close = (e: MouseEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [menuOpen]);
   const { View } = PLAN_VARIANTS.find((v) => v.id === variant)!;
   // The plan layouts lead with the first build, so builds with a picture go
   // first; the cards keep the library's order.
@@ -2902,49 +3121,11 @@ function Builds({ items }: { items: Item[] }) {
       >
         <h3 className={cardTitle}>What you'll walk away with</h3>
         {/* Temporary: the layout picker, tucked behind a three-dot menu. */}
-        <div ref={menuRef} className="relative shrink-0">
-          <Button
-            size="md"
-            variant="ghost"
-            iconOnly
-            aria-label="Choose a layout"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <InlineIcon svg={dotsIcon} className="h-5 w-5" />
-          </Button>
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full z-30 mt-2 flex w-56 flex-col rounded-2xl border border-gray-stroke bg-white p-2 shadow-lg"
-            >
-              {PLAN_VARIANTS.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={v.id === variant}
-                  onClick={() => {
-                    setVariant(v.id);
-                    setMenuOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[14px] font-medium leading-[1.2] transition-colors hover:bg-gray-hover ${
-                    v.id === variant ? "text-gray-dark" : "text-gray-light"
-                  }`}
-                >
-                  {v.label}
-                  {v.id === variant && (
-                    <span
-                      aria-hidden
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-gray-dark"
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <VariantMenu
+          options={PLAN_VARIANTS}
+          value={variant}
+          onChange={setVariant}
+        />
       </div>
       {variant === "cards" ? (
         <View items={items} />
