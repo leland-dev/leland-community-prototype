@@ -3360,52 +3360,75 @@ function PlanBoard({ items }: { items: Item[] }) {
   );
 }
 
-// D · Milestones — three checkpoints on one line. Under each: the level, a
-// line on what changes by the end of it, and its builds as a checklist.
+// D · Milestones — three checkpoints on one line, in a row that scrolls
+// sideways through the card's side padding. Each level is a fixed-width
+// column: the level, and its builds as a checklist.
 function PlanMilestones({ items }: { items: Item[] }) {
   const cols = buildsByLevel(items);
   return (
-    <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-3">
-      {cols.map(({ level, items: list }, c) => (
-        <div key={level.n} className="flex flex-col gap-4">
-          {/* The checkpoint, and the line on to the next one. */}
-          <div className="flex items-center">
-            <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold leading-none ${
-                c === 0
-                  ? "text-white shadow-[0_0_0_4px_rgba(56,137,203,0.18)]"
-                  : "border border-gray-stroke bg-white text-gray-light"
-              }`}
-              style={c === 0 ? { background: SKY } : undefined}
-            >
-              {level.n}
-            </span>
-            <span
-              aria-hidden
-              className="ml-3 hidden h-px flex-1 bg-gray-stroke lg:block"
-            />
+    <div className="relative -mx-6 sm:-mx-12">
+      {/* The vertical padding keeps the active checkpoint's halo from being
+          clipped by the scroll container. */}
+      <div className="-my-2 flex overflow-x-auto px-6 py-2 [scrollbar-width:none] sm:px-12 [&::-webkit-scrollbar]:hidden">
+        {cols.map(({ level, items: list }, c) => (
+          <div
+            key={level.n}
+            className="flex w-[82%] shrink-0 flex-col gap-4 sm:w-[400px]"
+          >
+            {/* The checkpoint, and the line on to the next one. */}
+            <div className="flex items-center">
+              <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold leading-none ${
+                  c === 0
+                    ? "text-white shadow-[0_0_0_4px_rgba(56,137,203,0.18)]"
+                    : "border border-gray-stroke bg-white text-gray-light"
+                }`}
+                style={c === 0 ? { background: SKY } : undefined}
+              >
+                {level.n}
+              </span>
+              <span
+                aria-hidden
+                // Runs from the circle (or the active one's halo) to the next.
+                className={`h-px flex-1 bg-gray-stroke ${c === 0 ? "ml-1" : ""} ${c === cols.length - 1 ? "invisible" : ""}`}
+              />
+            </div>
+            <div className="flex flex-col gap-1 pr-8">
+              <span
+                className={eyebrow}
+                style={c === 0 ? { color: SKY } : undefined}
+              >
+                Level {level.n}
+              </span>
+              <span className="font-serif text-[20px] font-medium leading-[1.25] text-gray-dark">
+                {level.title}
+              </span>
+            </div>
+            <ul className="flex flex-col gap-2.5 pr-8">
+              {list.map((it) => (
+                <li key={it.title} className="flex items-start gap-2.5">
+                  <span
+                    aria-hidden
+                    className="mt-px h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
+                  />
+                  <span className="text-[14px] leading-[1.35] text-gray-light">
+                    {it.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="flex flex-col gap-1 lg:pr-8">
-            <span className={eyebrow}>By the end of Level {level.n}</span>
-            <span className="font-serif text-[20px] font-medium leading-[1.25] text-gray-dark">
-              {level.title}
-            </span>
-          </div>
-          <ul className="flex flex-col gap-2.5 lg:pr-8">
-            {list.map((it) => (
-              <li key={it.title} className="flex items-start gap-2.5">
-                <span
-                  aria-hidden
-                  className="mt-px h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
-                />
-                <span className="text-[14px] leading-[1.35] text-gray-light">
-                  {it.title}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+        ))}
+      </div>
+      {/* A soft white fade at each edge, over the card's side padding. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-white to-white/0 sm:w-12"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-white/0 sm:w-12"
+      />
     </div>
   );
 }
@@ -3768,55 +3791,73 @@ const useCaseLabel =
 const areaChip =
   "self-start rounded-full bg-[#e2ecfb] px-2.5 py-1 text-[12px] font-medium leading-[1.3] text-[#2c42a1]";
 
-// 1 · Top picks — three cards, each led by the finding behind it, then
-// everything else as a quiet two-column list. No program tie-in.
+// 1 · Top picks — five cards, each tagged with the level it's built in: a
+// row of two, then a row of three. Everything else is a list of empty circles.
+const SHOW_LEAD_PICKS = false;
+
 function UseCasesTopPicks(_props: { items: Item[] }) {
-  const { top, others } = USE_CASES;
+  const { groups, others } = USE_CASES;
+  // The top pick for each finding, then the next best, up to five.
+  const firsts = groups.map((g) => g.cases[0]);
+  const all = [
+    ...firsts,
+    ...groups.flatMap((g) => g.cases).filter((c) => !firsts.includes(c)),
+  ];
+  // The row of two is hidden for now; the row of three takes the top picks.
+  const lead = SHOW_LEAD_PICKS ? all.slice(0, 2) : [];
+  const next = all.slice(lead.length, lead.length + 3);
+  const rest = others.filter((c) => !lead.includes(c) && !next.includes(c));
+  // One six-column grid, so the gap between rows equals the gap between
+  // cards: the first two cards span three columns, the next three span two.
+  // Each card is a link down to the level the person starts in, in "Your
+  // program".
+  const card = (c: UseCase, span: string) => (
+    <li key={c.item.title} className={`flex ${span}`}>
+      <a
+        href={`#level-${START_LEVEL}`}
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToId(`level-${START_LEVEL}`);
+        }}
+        className="flex flex-1 flex-col gap-4 rounded-2xl border border-gray-stroke p-5 transition-colors duration-150 hover:border-[#c4c4c4] hover:bg-gray-hover/50"
+      >
+        <div className="flex flex-col gap-1.5">
+          <span className="font-serif text-[22px] font-medium leading-[1.2] text-gray-dark">
+            {c.item.title}
+          </span>
+          <span className="text-[14px] leading-[1.45] text-gray-light">
+            {c.item.description}
+          </span>
+        </div>
+        <span className={`mt-auto ${areaChip}`}>
+          Covered in Level {c.level}
+        </span>
+      </a>
+    </li>
+  );
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
         <p className={useCaseSub}>
-          Three applications we'd build first, based on what you told us about
+          The applications we'd build first, based on what you told us about
           your work.
         </p>
-        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {top.map((c) => (
-            <li
-              key={c.item.title}
-              className="flex flex-col gap-4 rounded-2xl border border-gray-stroke p-5"
-            >
-              <span className={areaChip}>{c.area}</span>
-              <div className="flex flex-col gap-1.5">
-                <span className="font-serif text-[22px] font-medium leading-[1.2] text-gray-dark">
-                  {c.item.title}
-                </span>
-                <span className="text-[14px] leading-[1.45] text-gray-light">
-                  {c.item.description}
-                </span>
-              </div>
-              <div className="mt-auto flex flex-col gap-1 border-t border-gray-stroke pt-4">
-                <span className={eyebrow}>Why we picked it</span>
-                <span className="text-[13px] leading-[1.45] text-gray-dark">
-                  {c.why}
-                </span>
-              </div>
-            </li>
-          ))}
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-6">
+          {lead.map((c) => card(c, "lg:col-span-3"))}
+          {next.map((c) => card(c, "lg:col-span-2"))}
         </ul>
       </div>
-      <div className="flex flex-col gap-2 rounded-2xl bg-gray-hover p-5">
+      <div className="flex flex-col gap-4 rounded-2xl bg-gray-hover p-5">
         <span className={useCaseLabel}>More that fit your work</span>
-        <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
-          {others.map((c) => (
-            <li
-              key={c.item.title}
-              className="flex items-baseline justify-between gap-4 border-b border-[#222222]/[0.07] py-2.5"
-            >
-              <span className="min-w-0 text-[14px] font-medium leading-[1.35] text-gray-dark">
+        <ul className="grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2">
+          {rest.map((c) => (
+            <li key={c.item.title} className="flex items-start gap-3">
+              <span
+                aria-hidden
+                className="mt-px h-[18px] w-[18px] shrink-0 rounded-full border border-dashed border-[#949494]"
+              />
+              <span className="min-w-0 text-[14px] font-medium leading-[1.35] text-gray-light">
                 {c.item.title}
-              </span>
-              <span className="shrink-0 text-[13px] leading-[1.35] text-gray-extra-light">
-                {c.area}
               </span>
             </li>
           ))}
