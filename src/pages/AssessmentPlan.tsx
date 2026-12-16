@@ -4278,6 +4278,12 @@ const PLAN_VARIANTS: {
     View: AnswersTodoIcons,
   },
   {
+    id: "answerssky",
+    label: "From your answers: lists on the sky",
+    title: "What to build, based on what you told us",
+    View: AnswersTodo,
+  },
+  {
     id: "answersrows",
     label: "From your answers: rows",
     title: "What to build, based on what you told us",
@@ -4332,8 +4338,93 @@ const PLAN_VARIANTS: {
   { id: "cards", label: "Cards", View: BuildCards },
 ];
 
-function Builds({ items }: { items: Item[] }) {
-  const [variant, setVariant] = useState("answersrows");
+// 2g · Lists on the sky — the to-do list as two white cards, stacked: what
+// to build next (the starting level's builds) and everything later. Each
+// holds a bordered list of unticked boxes. This layout sits on the blue sky,
+// above the clouds, instead of on the white below them.
+function BuildsOnSky({
+  variant,
+  setVariant,
+}: {
+  variant: string;
+  setVariant: (id: string) => void;
+}) {
+  const picked = USE_CASES.groups.flatMap((g) => g.cases);
+  const sections = [
+    {
+      title: "What you'll build next",
+      cases: picked.filter((c) => c.level === START_LEVEL),
+      meta: (c: UseCase) => c.area,
+    },
+    {
+      title: "Later",
+      cases: picked
+        .filter((c) => c.level !== START_LEVEL)
+        .sort((x, y) => x.level - y.level),
+      meta: (c: UseCase) => `${c.area} · Level ${c.level}`,
+    },
+  ];
+  return (
+    <div className="relative z-10 px-6 pb-6 pt-[250px] sm:px-12 sm:pb-12">
+      <ul className="flex flex-col gap-4">
+        {sections.map((sec, i) => (
+          <li
+            key={sec.title}
+            className="flex flex-col gap-5 rounded-3xl bg-white p-6 shadow-[0px_8px_24px_-8px_rgba(16,40,72,0.25)]"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <h3 className="font-serif text-[28px] font-medium leading-[1.2] text-gray-dark">
+                {sec.title}
+              </h3>
+              {/* Temporary: the layout picker, across from the first headline. */}
+              {i === 0 && (
+                <VariantMenu
+                  options={PLAN_VARIANTS}
+                  value={variant}
+                  onChange={setVariant}
+                />
+              )}
+            </div>
+            <ul className="flex flex-col divide-y divide-gray-stroke rounded-xl border border-gray-stroke">
+              {sec.cases.map((c) => (
+                <li
+                  key={c.item.title}
+                  className="flex items-start gap-3.5 px-4 py-3.5"
+                >
+                  <span
+                    aria-hidden
+                    className="mt-0.5 h-[18px] w-[18px] shrink-0 rounded-[5px] border-[1.5px] border-[#c4c4c4]"
+                  />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold leading-[1.35] text-gray-dark">
+                      {c.item.title}
+                    </span>
+                    <span className="text-[14px] leading-[1.45] text-gray-light">
+                      {sec.meta(c)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// The one layout that sits on the sky instead of on the white below it.
+const SKY_VARIANT = "answerssky";
+
+function Builds({
+  items,
+  variant,
+  setVariant,
+}: {
+  items: Item[];
+  variant: string;
+  setVariant: (id: string) => void;
+}) {
   const { View, title } = PLAN_VARIANTS.find((v) => v.id === variant)!;
   // The plan layouts lead with the first build, so builds with a picture go
   // first; the cards keep the library's order.
@@ -4444,13 +4535,15 @@ function Roadmap() {
     return [...matches, ...extras].slice(0, 16);
   }, [category]);
   const clouds = enter(0, 56);
+  const [variant, setVariant] = useState(SKY_VARIANT);
+  const onSky = variant === SKY_VARIANT;
 
   return (
     <section
       id="roadmap"
       className="scroll-mt-[var(--section-offset,94px)] overflow-hidden rounded-2xl border border-gray-stroke bg-white"
     >
-      <div ref={sky} className="bg-[#3889CB]">
+      <div ref={sky} className="relative bg-[#3889CB]">
         <div className="flex items-start justify-between gap-6 px-6 pt-10 sm:px-12 sm:pt-14">
           <div className="flex min-w-0 flex-col gap-1">
             <h2
@@ -4473,10 +4566,20 @@ function Roadmap() {
           </div>
         </div>
 
+        {/* One layout puts the builds here, on the sky above the clouds. */}
+        {onSky && <BuildsOnSky variant={variant} setVariant={setVariant} />}
+
         {/* The cloud, and over its lower third a fade that reaches solid
             white right at the image's bottom edge, so the content below
-            starts on white with no seam. */}
-        <div className="relative mt-8 sm:mt-16">
+            starts on white with no seam. In the sky layout the cloud sits
+            at the bottom of the sky, behind the lists, with no fade. */}
+        <div
+          className={
+            onSky
+              ? "pointer-events-none absolute inset-x-0 bottom-0"
+              : "relative mt-8 sm:mt-16"
+          }
+        >
           <img
             src={cloudCutout}
             alt=""
@@ -4484,21 +4587,25 @@ function Roadmap() {
             className={`block w-full select-none ${clouds.className}`}
             style={clouds.style}
           />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-[62%] h-[70%]"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(207, 209, 221, 0.00) 0%, #FFF 54.5%)",
-            }}
-          />
+          {!onSky && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-[62%] h-[70%]"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(207, 209, 221, 0.00) 0%, #FFF 54.5%)",
+              }}
+            />
+          )}
         </div>
       </div>
 
       {/* On the white the sky fades into: the builds ahead. */}
-      <div className="relative flex flex-col gap-6 px-6 pt-2 sm:px-12">
-        <Builds items={builds} />
-      </div>
+      {!onSky && (
+        <div className="relative flex flex-col gap-6 px-6 pt-2 sm:px-12">
+          <Builds items={builds} variant={variant} setVariant={setVariant} />
+        </div>
+      )}
     </section>
   );
 }
