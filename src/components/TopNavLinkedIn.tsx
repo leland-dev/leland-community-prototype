@@ -8,6 +8,7 @@ import { useNavTheme } from "./NavThemeContext";
 import { useTopNavStyle } from "../contexts/TopNavStyleContext";
 import { ExploreSearchModal } from "./ExploreSearchModal";
 import { BrowseMenu } from "./BrowseMenu";
+import { SearchCategoriesMenu } from "./SearchCategoriesMenu";
 import { useExpertMode } from "../contexts/ExpertModeContext";
 import profilePhoto from "../assets/profile photos/profile photo.png";
 import usersGroupIcon from "../assets/icons/users-group.svg";
@@ -146,6 +147,9 @@ export default function TopNavLinkedIn() {
   // The full-screen universal-search takeover (ExploreSearchModal) — opened by
   // clicking the nav search bar (when the Search bar admin toggle is ON).
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const rightGroupRef = useRef<HTMLDivElement>(null);
+  const [rightGroupWidth, setRightGroupWidth] = useState<number | null>(null);
   // Browse: whether the LinkedIn-style hover dropdown (BrowseMenu) is open.
   const [browseMenuOpen, setBrowseMenuOpen] = useState(false);
   const [navMenuOpen, setNavMenuOpen] = useState(false);
@@ -153,7 +157,7 @@ export default function TopNavLinkedIn() {
   const isCoachMode = useIsCoachMode();
   const navTheme = useNavTheme();
   const { pathname } = useLocation();
-  const { setStyle, showNavLabels, showLivestreams, setShowLivestreams, showLelandPlus, setShowLelandPlus, showJobs, setShowJobs, showSearch, setShowSearch, altLayout, setAltLayout, feedEdgeToEdge, setFeedEdgeToEdge, hideNavSelections: hideNavSelectionsPref } = useTopNavStyle();
+  const { showNavLabels, showLivestreams, setShowLivestreams, showLelandPlus, setShowLelandPlus, showJobs, setShowJobs, showBrowse, setShowBrowse, searchBarColor, setSearchBarColor, searchBarWidthMode, setSearchBarWidthMode, hideNavSelections: hideNavSelectionsPref } = useTopNavStyle();
   const { expert, setExpert } = useExpertMode();
   // The alt AI Builder experience always hides the nav selections (logo + profile
   // only), regardless of the global prototype toggle.
@@ -221,6 +225,7 @@ export default function TopNavLinkedIn() {
   }, [navTo, team]);
 
   const profileRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -233,6 +238,28 @@ export default function TopNavLinkedIn() {
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [profileOpen]);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setSearchDropdownOpen(false);
+      }
+    }
+    if (searchDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [searchDropdownOpen]);
+
+  useEffect(() => {
+    const node = rightGroupRef.current;
+    if (!node) return;
+    const observer = new ResizeObserver((entries) => {
+      setRightGroupWidth(entries[0].contentRect.width);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const caret = (open: boolean): ReactNode => (
     <svg
@@ -255,36 +282,38 @@ export default function TopNavLinkedIn() {
       <IconNavLink to={homeTo} end label="For you" icon={homeIcon} />
 
       {/* Browse — opens the LinkedIn-style BrowseMenu hover dropdown. */}
-      <div
-        className="relative flex items-stretch"
-        onMouseEnter={() => setBrowseMenuOpen(true)}
-        onMouseLeave={() => setBrowseMenuOpen(false)}
-      >
-        <button
-          type="button"
-          onClick={() => setBrowseMenuOpen((v) => !v)}
-          className={`${itemBase} min-w-[64px]${showNavLabels ? "" : " !flex-row"}`}
-          aria-expanded={browseMenuOpen}
+      {showBrowse && (
+        <div
+          className="relative flex items-stretch"
+          onMouseEnter={() => setBrowseMenuOpen(true)}
+          onMouseLeave={() => setBrowseMenuOpen(false)}
         >
-          <span className={iconWrap}>
-            <img src={exploreIcon} alt="" className={iconCls(discoverActive)} />
-          </span>
-          <span className={`flex items-center gap-0.5 ${labelCls(discoverActive)}`}>
-            {showNavLabels && "Browse"}
-            {caret(browseMenuOpen)}
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setBrowseMenuOpen((v) => !v)}
+            className={`${itemBase} min-w-[64px]${showNavLabels ? "" : " !flex-row"}`}
+            aria-expanded={browseMenuOpen}
+          >
+            <span className={iconWrap}>
+              <img src={exploreIcon} alt="" className={iconCls(discoverActive)} />
+            </span>
+            <span className={`flex items-center gap-0.5 ${labelCls(discoverActive)}`}>
+              {showNavLabels && "Browse"}
+              {caret(browseMenuOpen)}
+            </span>
+          </button>
 
-        {/* The LinkedIn-style Browse dropdown (modalities · buckets · categories) */}
-        <BrowseMenu
-          open={browseMenuOpen}
-          navTo={navTo}
-          onNavigate={() => setBrowseMenuOpen(false)}
-          // When both content modalities already sit in the top nav, drop the
-          // dropdown's modality pane and lead with the category buckets.
-          showModalities={!(showLivestreams && showLelandPlus)}
-        />
-      </div>
+          {/* The LinkedIn-style Browse dropdown (modalities · buckets · categories) */}
+          <BrowseMenu
+            open={browseMenuOpen}
+            navTo={navTo}
+            onNavigate={() => setBrowseMenuOpen(false)}
+            // When both content modalities already sit in the top nav, drop the
+            // dropdown's modality pane and lead with the category buckets.
+            showModalities={!(showLivestreams && showLelandPlus)}
+          />
+        </div>
+      )}
 
       {/* My Leland — active across the whole store shell except its Messages
           tab (owned by the Messages item), so we drive the state off
@@ -314,12 +343,10 @@ export default function TopNavLinkedIn() {
           <IconNavLink to={navTo("/content")} label="Leland+" icon={contentBookFilledIcon} />
         </div>
       )}
-      {showJobs && <IconNavLink to={navTo("/jobs")} label="Jobs" icon={jobsIcon} isNew />}
+      {showJobs && <IconNavLink to={navTo("/jobs")} label="Jobs" icon={jobsIcon} />}
 
       {/* Messages + Notifications — in the alt layout these move to the right of
           the divider (icon-only), so they're dropped from the icon group here. */}
-      {!altLayout && <IconNavLink to={messagesTo} label="Messages" icon={chatIcon} badge={1} />}
-      {!altLayout && <IconNavLink to={navTo("/notifications")} label="Notifications" icon={notificationsIcon} badge={3} />}
     </>
   );
 
@@ -337,14 +364,24 @@ export default function TopNavLinkedIn() {
       </button>
     </div>
   ) : (
-    <button
-      type="button"
-      onClick={() => setSearchModalOpen(true)}
-      className="hidden h-11 w-[300px] items-center gap-2.5 self-center rounded-full bg-[#222222]/[0.06] px-4 text-left transition-colors hover:bg-[#222222]/[0.09] md:flex"
-    >
-      <img src={searchIcon} alt="" className="h-5 w-5 shrink-0" />
-      <span className="text-[15px] text-gray-light">Search Leland</span>
-    </button>
+    <div ref={searchRef} className={`relative hidden h-11 self-center md:block ${showBrowse ? "w-[300px]" : "w-full min-w-0 flex-1"}`}>
+      <label
+        className={`flex h-11 w-full items-center gap-2.5 rounded-full px-4 transition-colors ${
+          !showBrowse && searchBarColor === "white"
+            ? "bg-white shadow-sm ring-1 ring-gray-stroke"
+            : "bg-[#222222]/[0.06] hover:bg-[#222222]/[0.09]"
+        }`}
+      >
+        <img src={searchIcon} alt="" className="h-5 w-5 shrink-0" />
+        <input
+          type="text"
+          placeholder="Search Leland"
+          onFocus={() => setSearchDropdownOpen(true)}
+          className="w-full bg-transparent text-[15px] text-gray-dark placeholder:text-gray-light focus:outline-none"
+        />
+      </label>
+      <SearchCategoriesMenu open={searchDropdownOpen} onNavigate={() => setSearchDropdownOpen(false)} />
+    </div>
   );
 
   return (
@@ -358,31 +395,32 @@ export default function TopNavLinkedIn() {
     >
       <div className="relative flex min-h-[60px] w-full items-stretch justify-between gap-4 px-4 sm:px-6">
         {/* Left: logo + (opt-in search bar) */}
-        <div className="flex items-center gap-5 py-2.5">
+        <div
+          className={`flex min-w-0 flex-1 items-center gap-5 py-2.5 ${!showBrowse && searchBarWidthMode === "midpoint" ? "max-w-[50%]" : ""}`}
+          style={!showBrowse && searchBarWidthMode === "mirror" && rightGroupWidth ? { maxWidth: rightGroupWidth } : undefined}
+        >
           <NavLink to={isCoachMode ? "/coach/inbox" : homeTo} className="flex shrink-0 items-center">
             <img src={lelandWordmark} alt="Leland" className="h-6 w-auto" />
           </NavLink>
           {/* The search input is hidden unless the admin toggle turns it on.
               The search-results demo always shows it (its filled "harvard"
               state), overriding the global hide-nav-selections default. */}
-          {(isSearchResults || (!hideNavSelections && showSearch)) && searchBar}
+          {(isSearchResults || !hideNavSelections) && searchBar}
         </div>
 
         {/* Right: icon group + Me dropdown */}
-        <div className="flex items-stretch">
+        <div ref={rightGroupRef} className="flex shrink-0 items-stretch">
           {!hideNavSelections && !isCoachMode && (
             <>
               <div className="flex items-stretch gap-[2px]">{iconGroup}</div>
               {/* Divider before the trailing items (Me dropdown, plus the
                   icon-only Messages/Notifications in the alt layout). The alt
                   layout gives it a bit more horizontal breathing room. */}
-              <span className={`my-3 w-px self-stretch bg-gray-stroke ${altLayout ? "mx-3" : "mx-1"}`} />
-              {altLayout && (
-                <div className="flex items-stretch gap-2">
-                  <IconNavLink to={messagesTo} label="Messages" icon={chatIcon} badge={1} hideLabel />
-                  <IconNavLink to={navTo("/notifications")} label="Notifications" icon={notificationsIcon} badge={3} hideLabel />
-                </div>
-              )}
+              <span className="my-3 mx-3 w-px self-stretch bg-gray-stroke" />
+              <div className="flex items-stretch gap-2">
+                <IconNavLink to={messagesTo} label="Messages" icon={chatIcon} badge={1} hideLabel />
+                <IconNavLink to={navTo("/notifications")} label="Notifications" icon={notificationsIcon} badge={3} hideLabel />
+              </div>
             </>
           )}
 
@@ -534,19 +572,12 @@ export default function TopNavLinkedIn() {
                       {navMenuOpen && (
                         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
                           <div className="ml-[22px] border-l-[1.5px] border-gray-stroke pl-2">
-                            <NavLink
-                              to="/"
-                              onClick={() => { setStyle("classic"); setProfileOpen(false); }}
-                              className="flex w-full items-center gap-[10px] rounded-lg p-3 text-[14px] font-medium text-gray-dark hover:bg-[#222222]/5"
-                            >
-                              <svg className="h-5 w-5 shrink-0 text-gray-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /></svg>
-                              Switch to Classic nav
-                            </NavLink>
                             {/* Modality items — each shown independently in the nav */}
                             {[
                               { label: "Livestreams", value: showLivestreams, set: setShowLivestreams },
                               { label: "Leland+", value: showLelandPlus, set: setShowLelandPlus },
                               { label: "Jobs", value: showJobs, set: setShowJobs },
+                              { label: "Browse", value: showBrowse, set: setShowBrowse },
                             ].map((m) => (
                               <div key={m.label} className="flex items-center justify-between gap-3 py-2 pl-3 pr-1">
                                 <span className="text-[14px] font-medium text-gray-dark">{m.label}</span>
@@ -565,50 +596,36 @@ export default function TopNavLinkedIn() {
                                 </div>
                               </div>
                             ))}
-                            {/* Search bar — show/hide the "Search Leland" input in the navbar */}
-                            <div className="flex items-center justify-between gap-3 py-2 pl-3 pr-1">
-                              <span className="text-[14px] font-medium text-gray-dark">Search bar</span>
-                              <div className="flex shrink-0 overflow-hidden rounded-full bg-[#E5E5E5] p-[2px]">
-                                {([{ v: true, l: "On" }, { v: false, l: "Off" }] as const).map((o) => (
-                                  <button
-                                    key={o.l}
-                                    onClick={() => setShowSearch(o.v)}
-                                    className={`rounded-full px-2.5 py-[3px] text-[11px] font-medium transition-colors ${
-                                      showSearch === o.v ? "bg-[#222222] text-white" : "text-[#4c4c4c]"
-                                    }`}
-                                  >
-                                    {o.l}
-                                  </button>
-                                ))}
+                            <p className="mt-1 border-t border-gray-stroke px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-gray-light">
+                              Search bar
+                            </p>
+                            {!showBrowse && (
+                              <div className="flex items-center justify-between gap-3 py-2 pl-3 pr-1">
+                                <span className="text-[14px] font-medium text-gray-dark">Color</span>
+                                <div className="flex shrink-0 overflow-hidden rounded-full bg-[#E5E5E5] p-[2px]">
+                                  {([{ v: "gray", l: "Gray" }, { v: "white", l: "White" }] as const).map((o) => (
+                                    <button
+                                      key={o.l}
+                                      onClick={() => setSearchBarColor(o.v)}
+                                      className={`rounded-full px-2.5 py-[3px] text-[11px] font-medium transition-colors ${
+                                        searchBarColor === o.v ? "bg-[#222222] text-white" : "text-[#4c4c4c]"
+                                      }`}
+                                    >
+                                      {o.l}
+                                    </button>
+                                  ))}
+                                </div>
                               </div>
-                            </div>
-                            {/* Alt layout — Messages/Notifications move right of the divider, icon-only */}
+                            )}
                             <div className="flex items-center justify-between gap-3 py-2 pl-3 pr-1">
-                              <span className="text-[14px] font-medium text-gray-dark">Alt layout</span>
+                              <span className="text-[14px] font-medium text-gray-dark">Width</span>
                               <div className="flex shrink-0 overflow-hidden rounded-full bg-[#E5E5E5] p-[2px]">
-                                {([{ v: true, l: "On" }, { v: false, l: "Off" }] as const).map((o) => (
+                                {([{ v: "mirror", l: "Mirror" }, { v: "midpoint", l: "Midpoint" }, { v: "fill", l: "Fill" }] as const).map((o) => (
                                   <button
                                     key={o.l}
-                                    onClick={() => setAltLayout(o.v)}
+                                    onClick={() => setSearchBarWidthMode(o.v)}
                                     className={`rounded-full px-2.5 py-[3px] text-[11px] font-medium transition-colors ${
-                                      altLayout === o.v ? "bg-[#222222] text-white" : "text-[#4c4c4c]"
-                                    }`}
-                                  >
-                                    {o.l}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                            {/* Center the feed within 1280 vs. push feed + sidebars to the window edges */}
-                            <div className="flex items-center justify-between gap-3 py-2 pl-3 pr-1">
-                              <span className="text-[14px] font-medium text-gray-dark">Feed</span>
-                              <div className="flex shrink-0 overflow-hidden rounded-full bg-[#E5E5E5] p-[2px]">
-                                {([{ v: false, l: "Center" }, { v: true, l: "Edges" }] as const).map((o) => (
-                                  <button
-                                    key={o.l}
-                                    onClick={() => setFeedEdgeToEdge(o.v)}
-                                    className={`rounded-full px-2.5 py-[3px] text-[11px] font-medium transition-colors ${
-                                      feedEdgeToEdge === o.v ? "bg-[#222222] text-white" : "text-[#4c4c4c]"
+                                      searchBarWidthMode === o.v ? "bg-[#222222] text-white" : "text-[#4c4c4c]"
                                     }`}
                                   >
                                     {o.l}

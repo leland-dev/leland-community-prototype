@@ -23,15 +23,12 @@ interface TopNavStyleContextValue {
   setShowLelandPlus: (v: boolean) => void;
   showJobs: boolean;
   setShowJobs: (v: boolean) => void;
-  // "Search Leland" input in the navbar. Hidden by default; toggled from
-  // the Navigation admin dropdown.
-  showSearch: boolean;
-  setShowSearch: (v: boolean) => void;
-  // Alt layout: Messages + Notifications move to the right of the divider and
-  // render icon-only (no labels). Off by default; toggled from the Navigation
-  // admin dropdown.
-  altLayout: boolean;
-  setAltLayout: (v: boolean) => void;
+  showBrowse: boolean;
+  setShowBrowse: (v: boolean) => void;
+  searchBarColor: "gray" | "white";
+  setSearchBarColor: (v: "gray" | "white") => void;
+  searchBarWidthMode: "mirror" | "midpoint" | "fill";
+  setSearchBarWidthMode: (v: "mirror" | "midpoint" | "fill") => void;
   // Classic-nav feed + post-detail frame: false = feed/sidebars centered within
   // 1280 (default), true = pushed to the window edges (edge-to-edge). Toggled
   // from the Navigation admin dropdown.
@@ -54,12 +51,14 @@ const TopNavStyleContext = createContext<TopNavStyleContextValue>({
   setShowLivestreams: () => {},
   showLelandPlus: true,
   setShowLelandPlus: () => {},
-  showJobs: false,
+  showJobs: true,
   setShowJobs: () => {},
-  showSearch: false,
-  setShowSearch: () => {},
-  altLayout: false,
-  setAltLayout: () => {},
+  showBrowse: true,
+  setShowBrowse: () => {},
+  searchBarColor: "gray",
+  setSearchBarColor: () => {},
+  searchBarWidthMode: "midpoint",
+  setSearchBarWidthMode: () => {},
   feedEdgeToEdge: false,
   setFeedEdgeToEdge: () => {},
   hideNavSelections: false,
@@ -74,8 +73,9 @@ const LABELS_STORAGE_KEY = "prototype-topnav-labels";
 const LIVESTREAMS_STORAGE_KEY = "prototype-topnav-livestreams";
 const LELANDPLUS_STORAGE_KEY = "prototype-topnav-lelandplus";
 const JOBS_STORAGE_KEY = "prototype-topnav-jobs";
-const SEARCH_STORAGE_KEY = "prototype-topnav-search";
-const ALT_LAYOUT_STORAGE_KEY = "prototype-topnav-alt-layout";
+const BROWSE_STORAGE_KEY = "prototype-topnav-browse";
+const SEARCH_COLOR_STORAGE_KEY = "prototype-searchbar-color";
+const SEARCH_WIDTH_MODE_STORAGE_KEY = "prototype-searchbar-width-mode";
 const FEED_EDGE_STORAGE_KEY = "prototype-feed-edge-to-edge";
 const HIDE_NAV_SELECTIONS_STORAGE_KEY = "prototype-topnav-hide-selections";
 
@@ -97,16 +97,17 @@ export function TopNavStyleProvider({ children }: { children: ReactNode }) {
     return localStorage.getItem(LELANDPLUS_STORAGE_KEY) !== "0";
   });
   const [showJobs, setShowJobsState] = useState<boolean>(() => {
-    // Off by default; only an explicit "1" shows it.
-    return localStorage.getItem(JOBS_STORAGE_KEY) === "1";
+    return localStorage.getItem(JOBS_STORAGE_KEY) !== "0";
   });
-  const [showSearch, setShowSearchState] = useState<boolean>(() => {
-    // Hidden by default; only an explicit "1" shows the search input.
-    return localStorage.getItem(SEARCH_STORAGE_KEY) === "1";
+  const [showBrowse, setShowBrowseState] = useState<boolean>(() => {
+    return localStorage.getItem(BROWSE_STORAGE_KEY) !== "0";
   });
-  const [altLayout, setAltLayoutState] = useState<boolean>(() => {
-    // Off by default; only an explicit "1" enables the alt layout.
-    return localStorage.getItem(ALT_LAYOUT_STORAGE_KEY) === "1";
+  const [searchBarColor, setSearchBarColorState] = useState<"gray" | "white">(() => {
+    return localStorage.getItem(SEARCH_COLOR_STORAGE_KEY) === "white" ? "white" : "gray";
+  });
+  const [searchBarWidthMode, setSearchBarWidthModeState] = useState<"mirror" | "midpoint" | "fill">(() => {
+    const stored = localStorage.getItem(SEARCH_WIDTH_MODE_STORAGE_KEY);
+    return stored === "mirror" || stored === "fill" ? stored : "midpoint";
   });
   const [feedEdgeToEdge, setFeedEdgeToEdgeState] = useState<boolean>(() => {
     // Centered (constrained) by default; only an explicit "1" pushes to edges.
@@ -142,14 +143,19 @@ export function TopNavStyleProvider({ children }: { children: ReactNode }) {
     setShowJobsState(v);
   };
 
-  const setShowSearch = (v: boolean) => {
-    localStorage.setItem(SEARCH_STORAGE_KEY, v ? "1" : "0");
-    setShowSearchState(v);
+  const setShowBrowse = (v: boolean) => {
+    localStorage.setItem(BROWSE_STORAGE_KEY, v ? "1" : "0");
+    setShowBrowseState(v);
   };
 
-  const setAltLayout = (v: boolean) => {
-    localStorage.setItem(ALT_LAYOUT_STORAGE_KEY, v ? "1" : "0");
-    setAltLayoutState(v);
+  const setSearchBarColor = (v: "gray" | "white") => {
+    localStorage.setItem(SEARCH_COLOR_STORAGE_KEY, v);
+    setSearchBarColorState(v);
+  };
+
+  const setSearchBarWidthMode = (v: "mirror" | "midpoint" | "fill") => {
+    localStorage.setItem(SEARCH_WIDTH_MODE_STORAGE_KEY, v);
+    setSearchBarWidthModeState(v);
   };
 
   const setFeedEdgeToEdge = (v: boolean) => {
@@ -165,7 +171,7 @@ export function TopNavStyleProvider({ children }: { children: ReactNode }) {
   const toggle = () => setStyle(style === "linkedin" ? "classic" : "linkedin");
 
   return (
-    <TopNavStyleContext.Provider value={{ style, setStyle, toggle, showNavLabels, setShowNavLabels, showLivestreams, setShowLivestreams, showLelandPlus, setShowLelandPlus, showJobs, setShowJobs, showSearch, setShowSearch, altLayout, setAltLayout, feedEdgeToEdge, setFeedEdgeToEdge, hideNavSelections, setHideNavSelections }}>
+    <TopNavStyleContext.Provider value={{ style, setStyle, toggle, showNavLabels, setShowNavLabels, showLivestreams, setShowLivestreams, showLelandPlus, setShowLelandPlus, showJobs, setShowJobs, showBrowse, setShowBrowse, searchBarColor, setSearchBarColor, searchBarWidthMode, setSearchBarWidthMode, feedEdgeToEdge, setFeedEdgeToEdge, hideNavSelections, setHideNavSelections }}>
       {children}
     </TopNavStyleContext.Provider>
   );

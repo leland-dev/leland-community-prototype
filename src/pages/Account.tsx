@@ -75,17 +75,18 @@ function Toggle<T extends string | number | boolean>({
 // were in the old Me dropdown.
 function AdminSection() {
   const {
-    setStyle,
     showLivestreams,
     setShowLivestreams,
     showLelandPlus,
     setShowLelandPlus,
     showJobs,
     setShowJobs,
-    altLayout,
-    setAltLayout,
-    feedEdgeToEdge,
-    setFeedEdgeToEdge,
+    showBrowse,
+    setShowBrowse,
+    searchBarColor,
+    setSearchBarColor,
+    searchBarWidthMode,
+    setSearchBarWidthMode,
   } = useTopNavStyle();
   const { expert, setExpert } = useExpertMode();
 
@@ -128,10 +129,6 @@ function AdminSection() {
           <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-gray-light">
             Navigation
           </p>
-          <button type="button" onClick={() => setStyle("classic")} className={rowCls}>
-            <svg className="h-5 w-5 shrink-0 text-gray-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18" /></svg>
-            Switch to Classic nav
-          </button>
           <Toggle
             label="Livestreams"
             value={showLivestreams}
@@ -160,22 +157,37 @@ function AdminSection() {
             onChange={setShowJobs}
           />
           <Toggle
-            label="Alt layout"
-            value={altLayout}
+            label="Browse"
+            value={showBrowse}
             options={[
               { v: true, l: "On" },
               { v: false, l: "Off" },
             ]}
-            onChange={setAltLayout}
+            onChange={setShowBrowse}
           />
+          <p className="mt-1 border-t border-gray-stroke px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-gray-light">
+            Search bar
+          </p>
+          {!showBrowse && (
+            <Toggle
+              label="Color"
+              value={searchBarColor}
+              options={[
+                { v: "gray", l: "Gray" },
+                { v: "white", l: "White" },
+              ]}
+              onChange={setSearchBarColor}
+            />
+          )}
           <Toggle
-            label="Feed"
-            value={feedEdgeToEdge}
+            label="Width"
+            value={searchBarWidthMode}
             options={[
-              { v: false, l: "Center" },
-              { v: true, l: "Edges" },
+              { v: "mirror", l: "Mirror" },
+              { v: "midpoint", l: "Midpoint" },
+              { v: "fill", l: "Fill" },
             ]}
-            onChange={setFeedEdgeToEdge}
+            onChange={setSearchBarWidthMode}
           />
         </div>
 
