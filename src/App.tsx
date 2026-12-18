@@ -172,6 +172,8 @@ import VideoMode from "./pages/VideoMode";
 import AssessmentSummary from "./pages/AssessmentSummary";
 import AssessmentPlan from "./pages/AssessmentPlan";
 import AssessmentPlanAdmin from "./pages/AssessmentPlanAdmin";
+import AssessmentAdminReport from "./pages/assessment-admin/AssessmentAdminReport";
+import AdminPages from "./pages/assessment-admin/AdminPages";
 import AiAdmin from "./pages/AiAdmin";
 import Waitlist from "./pages/waitlist/Waitlist";
 import WaitlistOnboarding from "./pages/waitlist/WaitlistOnboarding";
@@ -214,7 +216,16 @@ export default function App() {
       {/* Throwaway — port of the AI assessment results artifact. Standalone: it has its own co-branded top bar. */}
       <Route path="/assessment-plan" element={<AssessmentPlan />} />
       {/* Throwaway — the admin (company roll-up) view of the same assessment. */}
-      <Route path="/assessment-plan/admin" element={<AssessmentPlanAdmin />} />
+      <Route path="/assessment-plan/admin" element={<AssessmentAdminReport key="measured" />} />
+      <Route path="/assessment-plan/admin/sentiment" element={<AssessmentAdminReport key="voice" part="voice" />} />
+      <Route path="/assessment-plan/admin/plan" element={<AssessmentAdminReport key="start" part="start" />} />
+      <Route path="/assessment-plan/admin/departments" element={<AdminPages tab="departments" />} />
+      <Route path="/assessment-plan/admin/people" element={<AdminPages tab="people" />} />
+      <Route path="/assessment-plan/admin/campaigns" element={<AdminPages tab="campaigns" />} />
+      <Route path="/assessment-plan/admin/campaigns/:campaign" element={<AdminPages tab="campaign" />} />
+      <Route path="/assessment-plan/admin/settings" element={<AdminPages tab="settings" />} />
+      {/* The earlier hand-built roll-up, kept for reference. */}
+      <Route path="/assessment-plan/admin-rollup" element={<AssessmentPlanAdmin />} />
       <Route path="/video" element={<VideoMode />} />
       <Route path="/waitlist" element={<Waitlist />} />
       <Route path="/waitlist-onboarding" element={<WaitlistOnboarding />} />

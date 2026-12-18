@@ -407,7 +407,7 @@ function CardCta({
   );
 }
 
-function CardFooter({ children }: { children?: ReactNode }) {
+export function CardFooter({ children }: { children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="flex min-w-0 flex-[1_1_280px] flex-wrap items-center gap-3">
@@ -558,9 +558,49 @@ const PRINCIPLE_GLYPHS: Record<string, Dot[]> = {
     [3.33, 2.67],
     [2, 4],
   ],
+  // The three organisation-level principles, used on the admin report.
+  // Strategic clarity — an arrow: one direction everyone can read.
+  strategy: [
+    [0, 2],
+    [1.33, 2],
+    [2.67, 2],
+    [4, 2],
+    [2.67, 0.67],
+    [2.67, 3.33],
+  ],
+  // Infrastructure readiness — a solid block: the footing everything sits on.
+  infra: [
+    [0.67, 0.67],
+    [2, 0.67],
+    [3.33, 0.67],
+    [0.67, 2],
+    [2, 2],
+    [3.33, 2],
+    [0.67, 3.33],
+    [2, 3.33],
+    [3.33, 3.33],
+  ],
+  // Shared learning — a hub with spokes: what one person learns reaches all.
+  sharing: [
+    [2, 2],
+    [2, 0.67],
+    [2, 3.33],
+    [0.67, 2],
+    [3.33, 2],
+    [0, 0],
+    [4, 0],
+    [0, 4],
+    [4, 4],
+  ],
 };
 
-function PrincipleIcon({ id, size = 32 }: { id: string; size?: number }) {
+export function PrincipleIcon({
+  id,
+  size = 32,
+}: {
+  id: string;
+  size?: number;
+}) {
   const glyph = PRINCIPLE_GLYPHS[id];
   if (!glyph) return null;
   return (
@@ -1306,7 +1346,7 @@ function AxisArrow({
 
 // Temporary: a three-dot menu for switching between design options of a
 // section, so the picker stays out of sight until it's wanted.
-function VariantMenu({
+export function VariantMenu({
   options,
   value,
   onChange,
